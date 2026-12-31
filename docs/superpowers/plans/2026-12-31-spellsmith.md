@@ -132,7 +132,9 @@ eq(ValidateName("  Burst "), "Burst"); fails(ValidateName("")); fails(ValidateNa
 - [ ] **Step 3: Implement.** Button uses `type="spell"` and the wrap snippet sets `spell` (macro text does not run via `/click`); wrap each button only once.
 - [ ] **Step 4: Run tests.** Expected: PASS. Commit.
 
-### Task 5: Window and install
+### Task 5: Next-spell icon, minimap button, delete, window and install
+
+Also: `Icons.lua` (`ns.Icons.Refresh()`: overlay on default action bar buttons holding a one-button macro, showing `spells[step].icon`), `Minimap.lua` (`ns.MinimapButton.Offset(angle, radius) -> x, y`; angle saved in `SpellSmithDB.minimapAngle`), `ns.Macros.Delete(name) -> true | nil, err`. Tests first for each, plus a smoke test of the window over widget fakes.
 
 **Files:** Create `SpellSmith/UI.lua`, `README.md`.
 

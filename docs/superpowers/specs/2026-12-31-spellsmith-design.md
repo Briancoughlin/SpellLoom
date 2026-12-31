@@ -18,6 +18,15 @@ it, save it, and pick it up to drop on an action bar.
 | Sequence | `/castsequence`, which waits on a spell that fails |
 | One-button | Moves to the next spell on every press, even if one fails |
 
+## Added on request
+- A draggable minimap button that opens the window.
+- A polished window: spell search, clear type choice, live preview.
+- The action bar button for a one-button macro shows the icon of the spell the
+  next press casts. It is drawn over the button (the macro itself cannot change
+  in combat) and covers the default action bars only.
+- Delete for saved macros (my call), with a second click to confirm. It removes
+  the game macro only if SpellSmith made it and it is unchanged.
+
 ## Non-goals
 Choosing spells from combat state (Forever does not allow it), picking spell
 ranks, account-wide macros, replacing MacroMaker.
