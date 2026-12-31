@@ -14,7 +14,7 @@ a type, click spells, press **Save**, then **Pick up** and drop it on a bar.
 | One-button | Casts the next spell on every press |
 
 ## DoT builder
-Press **DoT builder...**, add your DoTs with how many seconds each lasts, add
+Open the **DoT builder** tab, add your DoTs with how many seconds each lasts, add
 fillers, then **Build sequence**, name it and **Save**. It counts casts, so a
 resisted DoT, a pause or a target switch puts the timing out.
 

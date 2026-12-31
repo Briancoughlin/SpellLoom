@@ -27,7 +27,9 @@ local draft = blank()
 local filter = ""
 local confirmDelete
 local dotsOpen, pickFor = false, "dots"
-local dotPanel, dotRows, fillerRows, pickButtons = nil, {}, {}, {}
+local dotRows, fillerRows, pickButtons = {}, {}, {}
+local tabs, saveButtons = {}, {}
+UI.panels = {}
 local frame, nameBox, help, preview, count, status, deleteButton
 local spellList, savedList, chosenRows, kindButtons, checks = nil, nil, {}, {}, {}
 
@@ -105,8 +107,12 @@ local function savedNames()
 end
 
 local function refreshDots()
-  if not dotPanel then return end
-  dotPanel:SetShown(dotsOpen)
+  UI.panels.dots:SetShown(dotsOpen)
+  UI.panels.macro:SetShown(not dotsOpen)
+  UI.panels.saved:SetShown(not dotsOpen)
+  for _, b in ipairs(saveButtons) do b:SetShown(not dotsOpen) end
+  tabs[dotsOpen]:LockHighlight()
+  tabs[not dotsOpen]:UnlockHighlight()
   for i, widgets in ipairs(dotRows) do
     local dot = draft.dots[i]
     widgets.row:SetShown(dot ~= nil)
@@ -329,24 +335,16 @@ end
 
 local function panel(x, width, title)
   local p = CreateFrame("Frame", nil, frame, "InsetFrameTemplate")
-  p:SetPoint("TOPLEFT", x, -32)
+  p:SetPoint("TOPLEFT", x, -58)
   p:SetSize(width, 456)
   label(p, title, 10, -10)
   return p
 end
 
--- Covers the two right-hand panels while DoTs and fillers are being chosen.
+-- The second tab: takes the place of the macro and saved-macro panels.
 local function buildDotPanel()
-  dotPanel = CreateFrame("Frame", nil, frame, "InsetFrameTemplate")
-  dotPanel:SetPoint("TOPLEFT", 246, -32)
-  dotPanel:SetSize(524, 456)
-  dotPanel:SetFrameLevel(frame:GetFrameLevel() + 20)
-  dotPanel:EnableMouse(true)
-  local backing = dotPanel:CreateTexture(nil, "BACKGROUND", nil, 7)
-  backing:SetAllPoints()
-  backing:SetColorTexture(0.06, 0.06, 0.07, 1)
-
-  label(dotPanel, "DoT builder", 12, -10)
+  local dotPanel = panel(246, 524, "DoT builder")
+  UI.panels.dots = dotPanel
   local intro = label(dotPanel, "Choose where clicked spells go, then click them on the left. "
     .. "Type how many seconds each DoT lasts.", 12, -30, "GameFontDisableSmall")
   intro:SetWidth(500)
@@ -391,13 +389,11 @@ local function buildDotPanel()
     .. "you pause, or you switch targets, the timing drifts.", 12, -364, "GameFontDisableSmall")
   note:SetWidth(500)
   button(dotPanel, "Build sequence", 12, -420, 130, function() UI.BuildDots() end)
-  button(dotPanel, "Close", 146, -420, 80, function() UI.ShowDots(false) end)
-  dotPanel:Hide()
 end
 
 local function build()
   frame = CreateFrame("Frame", "SpellSmithFrame", UIParent, "BasicFrameTemplateWithInset")
-  frame:SetSize(780, 530)
+  frame:SetSize(780, 556)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("HIGH")
   frame:SetClampedToScreen(true)
@@ -413,6 +409,7 @@ local function build()
   label(frame, "SpellSmith", 14, -6)
 
   local left = panel(10, 230, "Your spells")
+  UI.panels.spells = left
   local search = CreateFrame("EditBox", nil, left, "InputBoxTemplate")
   search:SetPoint("TOPLEFT", 16, -30)
   search:SetSize(204, 20)
@@ -423,6 +420,7 @@ local function build()
   spellList = scrollList(left, 8, -72, 192, 376, 24)
 
   local middle = panel(246, 290, "Macro name")
+  UI.panels.macro = middle
   nameBox = CreateFrame("EditBox", nil, middle, "InputBoxTemplate")
   nameBox:SetPoint("TOPLEFT", 16, -28)
   nameBox:SetSize(200, 20)
@@ -467,6 +465,7 @@ local function build()
   end
 
   local right = panel(542, 228, "Saved macros")
+  UI.panels.saved = right
   savedList = scrollList(right, 8, -30, 190, 200, 22)
   label(right, "What the macro will say", 10, -242)
   preview = label(right, "", 10, -262, "GameFontHighlightSmall")
@@ -476,14 +475,18 @@ local function build()
   count = label(right, "", 10, -434, "GameFontDisableSmall")
 
   buildDotPanel()
-  button(left, "DoT builder...", 130, -4, 92, function() UI.ShowDots(true) end)
+  tabs[false] = button(frame, "Macro", 246, -30, 120, function() UI.ShowDots(false) end)
+  tabs[true] = button(frame, "DoT builder", 370, -30, 120, function() UI.ShowDots(true) end)
 
-  status = label(frame, "", 14, -502, "GameFontHighlightSmall")
+  status = label(frame, "", 14, -528, "GameFontHighlightSmall")
   status:SetWidth(390)
-  button(frame, "New", 418, -498, 70, UI.New)
-  button(frame, "Save", 492, -498, 90, UI.Save)
-  button(frame, "Pick up", 586, -498, 90, UI.PickUp)
-  deleteButton = button(frame, "Delete", 680, -498, 90, UI.Delete)
+  deleteButton = button(frame, "Delete", 680, -524, 90, UI.Delete)
+  saveButtons = {
+    button(frame, "New", 418, -524, 70, UI.New),
+    button(frame, "Save", 492, -524, 90, UI.Save),
+    button(frame, "Pick up", 586, -524, 90, UI.PickUp),
+    deleteButton,
+  }
   frame:Hide()
 end
 
