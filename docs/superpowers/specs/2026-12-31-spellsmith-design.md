@@ -40,6 +40,7 @@ ranks, account-wide macros, replacing MacroMaker.
 - Sequences restart after combat (`/castsequence` also on target change).
 - Macros are saved per character.
 
-## Unverified
-Whether Forever lets a macro `/click` an addon button that changes spell each
-press. This is tested before anything else is built.
+## Tested in game (31 Dec 2026)
+A macro can `/click` an addon button that casts a spell directly and changes
+spell each press. Macro text on that button does not run when reached from a
+macro, so one-button steps are spell names. Not yet checked in combat.

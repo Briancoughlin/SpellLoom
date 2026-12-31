@@ -74,7 +74,7 @@ Pass: presses give dance, wave, cheer, dance, both out of combat and in combat, 
 **Interfaces:** Produces, on the addon table `ns` (`local _, ns = ...`):
 - spell = `{id=number, name=string, icon=number}`; kind = `"simple"|"priority"|"sequence"|"onebutton"`; opts = `{shiftSelf=bool, mouseover=bool, selfCast=bool}`
 - `ns.Core.Build(kind, spells, opts, buttonName) -> body | nil, err` (`buttonName` used only by `onebutton`)
-- `ns.Core.Steps(spells) -> { "/cast <name>", ... }`
+- `ns.Core.Steps(spells) -> { "<name>", ... }` (the button casts by spell name)
 - `ns.Core.ValidateName(name) -> trimmed | nil, err`
 - `ns.Core.Add(list, spell) -> bool`, `ns.Core.Remove(list, i)`, `ns.Core.Move(list, i, delta)`
 
@@ -129,7 +129,7 @@ eq(ValidateName("  Burst "), "Burst"); fails(ValidateName("")); fails(ValidateNa
   - `CreateMacro` throwing or returning nil: error mentions slots, project not stored
   - one-button sets `step1..stepN`, `numsteps`, `step=1` on `SpellSmithSeq<seq>`; leaving combat resets `step` to 1; a shorter re-save leaves no stale steps in use
 - [ ] **Step 2: Run tests.** Expected: FAIL.
-- [ ] **Step 3: Implement.** Button setup and wrap snippet exactly as proven in Task 1; wrap each button only once.
+- [ ] **Step 3: Implement.** Button uses `type="spell"` and the wrap snippet sets `spell` (macro text does not run via `/click`); wrap each button only once.
 - [ ] **Step 4: Run tests.** Expected: PASS. Commit.
 
 ### Task 5: Window and install
