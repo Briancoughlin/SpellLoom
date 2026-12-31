@@ -1,0 +1,80 @@
+local A = { id = 1, name = "Alpha", icon = 1 }
+local B = { id = 2, name = "Beta", icon = 2 }
+local function Build(...) return NS.Core.Build(...) end
+
+local function many(count, width)
+  local list = {}
+  for i = 1, count do
+    local name = "Spell" .. i
+    list[i] = { id = i, name = name .. string.rep("x", width - #name), icon = 1 }
+  end
+  return list
+end
+
+test("simple macro", function()
+  eq(Build("simple", { A }, {}), "#showtooltip Alpha\n/cast Alpha")
+end)
+test("simple with shift-self and mouseover", function()
+  eq(Build("simple", { A }, { shiftSelf = true, mouseover = true }),
+    "#showtooltip Alpha\n/cast [mod:shift,@player][@mouseover,exists,nodead][] Alpha")
+end)
+test("simple always on self", function()
+  eq(Build("simple", { A }, { selfCast = true }), "#showtooltip Alpha\n/cast [@player] Alpha")
+end)
+test("priority", function()
+  eq(Build("priority", { A, B }, {}), "#showtooltip\n/cast Alpha\n/cast Beta")
+end)
+test("sequence", function()
+  eq(Build("sequence", { A, B }, {}), "#showtooltip\n/castsequence reset=combat/target Alpha, Beta")
+end)
+test("one-button", function()
+  eq(Build("onebutton", { A, B }, {}, "SpellSmithSeq1"), "#showtooltip Alpha\n/click SpellSmithSeq1")
+end)
+test("refuses an empty list", function()
+  fails("Add a spell first", Build("simple", {}, {}))
+end)
+test("refuses two spells for simple", function()
+  fails("Simple takes one spell", Build("simple", { A, B }, {}))
+end)
+test("refuses a comma or semicolon in a sequence", function()
+  fails("A, B", Build("sequence", { { id = 3, name = "A, B" } }, {}))
+  fails("A; B", Build("sequence", { { id = 4, name = "A; B" } }, {}))
+end)
+test("refuses an over-long body and says how long", function()
+  local body, err = Build("priority", many(16, 20), {})
+  fails("255", body, err)
+  assert(err:find("%d%d%d characters"), err)
+end)
+test("refuses more than sixteen spells", function()
+  fails("16 spells", Build("onebutton", many(17, 8), {}, "SpellSmithSeq1"))
+end)
+test("steps are spell names", function()
+  local steps = NS.Core.Steps({ A, B })
+  eq(table.concat(steps, "|"), "Alpha|Beta")
+end)
+test("names are trimmed and limited", function()
+  eq(NS.Core.ValidateName("  Burst "), "Burst")
+  fails("name", NS.Core.ValidateName(""))
+  fails("16", NS.Core.ValidateName(string.rep("x", 17)))
+end)
+test("add refuses a seventeenth spell", function()
+  local list = many(16, 8)
+  eq(NS.Core.Add(list, A), false)
+  eq(#list, 16)
+end)
+test("add copies the spell in", function()
+  local list = {}
+  eq(NS.Core.Add(list, A), true)
+  eq(list[1].name, "Alpha")
+end)
+test("move and remove", function()
+  local list = { A, B }
+  NS.Core.Move(list, 1, -1)
+  NS.Core.Move(list, 2, 1)
+  eq(list[1].name .. list[2].name, "AlphaBeta")
+  NS.Core.Move(list, 2, -1)
+  eq(list[1].name .. list[2].name, "BetaAlpha")
+  NS.Core.Remove(list, 1)
+  eq(list[1].name, "Alpha")
+  eq(#list, 1)
+end)
