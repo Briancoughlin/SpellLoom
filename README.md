@@ -28,5 +28,8 @@ the next spell's icon over it on the default action bars.
 Copy the `SpellSmith` folder into `_forever_\Interface\AddOns`.
 
 ## Test
-    py -3.11 -m pip install --target .deps lupa
+    py -3.11 -m pip install --target .deps -r tests/requirements.txt
     py -3.11 tests/run.py
+    py -3.11 tests/test_safety.py
+
+See [SECURITY.md](SECURITY.md) for how changes are checked.
