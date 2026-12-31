@@ -1,0 +1,45 @@
+# SpellSmith: design
+
+A new WoW Forever addon (interface 16001). "SpellSmith" is a working name.
+
+## Intent
+Build macros by clicking spells instead of typing macro text, including a
+one-button macro that walks through a spell order you chose.
+
+## What it does
+A window (`/spellsmith`) with your spells on the left and the macro being built
+on the right. Click a spell to add it, reorder or remove it, pick a type, name
+it, save it, and pick it up to drop on an action bar.
+
+| Type | What a key press does |
+|---|---|
+| Simple | Casts one spell, with optional Shift-on-self, mouseover, or always-on-self |
+| Priority | Several `/cast` lines, tried from the top |
+| Sequence | `/castsequence`, which waits on a spell that fails |
+| One-button | Moves to the next spell on every press, even if one fails |
+
+## Non-goals
+Choosing spells from combat state (Forever does not allow it), picking spell
+ranks, account-wide macros, replacing MacroMaker.
+
+## Constraints
+- Macro text is at most 255 characters, names at most 16. Refuse, never cut.
+- Macros and secure buttons cannot be changed in combat.
+- Never overwrite a macro SpellSmith did not make.
+
+## Approaches
+1. **Ordinary macros only.** Simplest, but no true one-button.
+2. **Ordinary macros plus an addon-run button for one-button.** *Chosen.*
+   Advances every press; needs an in-game check that Forever allows it.
+3. **Extend MacroMaker.** Less UI to build, but the request was a new addon.
+
+## My calls
+- Passive and unlearned spells are hidden; each spell is listed once and casts
+  its highest rank.
+- At most 16 spells per macro.
+- Sequences restart after combat (`/castsequence` also on target change).
+- Macros are saved per character.
+
+## Unverified
+Whether Forever lets a macro `/click` an addon button that changes spell each
+press. This is tested before anything else is built.
