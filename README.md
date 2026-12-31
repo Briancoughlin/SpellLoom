@@ -26,7 +26,8 @@ Open with the minimap button (a book), `/spellsmith` or `/smith`.
 
 1. Type a macro name (up to 16 characters).
 2. Choose a type and click spells.
-3. Press **Save**, then **Pick up**, and drop it on an action bar.
+3. Press **Save**, then **Pick up**, and drop it on an action bar. Saving over a
+   different saved macro or DoT set takes a second press.
 
 | Type | What a key press does |
 |---|---|
@@ -49,7 +50,6 @@ list. Click it on the Macro tab to add its casts.
 - The DoT builder counts casts. A resisted DoT, a pause or a target switch puts
   the timing out. DoT durations are typed by you and do not follow new ranks.
 - A macro holds 16 casts and 255 characters.
-- **Saving under the name of another SpellSmith macro replaces it without asking.**
 - After a `/reload` in combat, one-button macros wait until combat ends.
 - The next-spell icon covers the default action bars only.
 - One-button behaviour in combat has not been confirmed in game.

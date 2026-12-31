@@ -31,6 +31,9 @@ local dotRows, fillerRows, pickButtons = {}, {}, {}
 local tabs, saveButtons = {}, {}
 local blockName, confirmBlock = "", nil
 local blockNameBox, deleteBlockButton
+-- The saved names the draft came from, so only replacing something else asks first.
+local editing, editingSet
+local confirmReplace, confirmReplaceSet
 UI.panels = {}
 local frame, nameBox, help, preview, count, status, deleteButton
 local spellList, savedList, chosenRows, kindButtons, checks = nil, nil, {}, {}, {}
@@ -240,7 +243,7 @@ function UI.Refresh()
 end
 
 local function edited()
-  confirmDelete, confirmBlock = nil, nil
+  confirmDelete, confirmBlock, confirmReplace, confirmReplaceSet = nil, nil, nil, nil
   say("")
   UI.Refresh()
 end
@@ -293,7 +296,7 @@ end
 
 function UI.SetBlockName(name)
   setBlockName(name)
-  confirmBlock = nil
+  confirmBlock, confirmReplaceSet = nil, nil
 end
 
 function UI.SaveBlock()
@@ -307,6 +310,13 @@ function UI.SaveBlock()
     say(err)
     return nil, err
   end
+  if name ~= editingSet and blocks()[name] and confirmReplaceSet ~= name then
+    confirmReplaceSet = name
+    err = "Press Save set again to replace " .. name
+    say(err)
+    return nil, err
+  end
+  editingSet, confirmReplaceSet = name, nil
   blocks()[name] = { dots = copyEntries(draft.dots), fillers = copyEntries(draft.fillers) }
   edited()
   say("Saved DoT set " .. name .. ". It is now at the top of your spell list.", true)
@@ -318,6 +328,7 @@ function UI.LoadBlock(name)
   if not block then return end
   draft.dots, draft.fillers = copyEntries(block.dots), copyEntries(block.fillers)
   setBlockName(name)
+  editingSet = name
   edited()
 end
 
@@ -330,6 +341,7 @@ function UI.DeleteBlock()
     return say("Press Confirm to delete the set " .. name)
   end
   blocks()[name] = nil
+  editingSet = nil
   draft.dots, draft.fillers = {}, {}
   setBlockName("")
   edited()
@@ -388,6 +400,7 @@ end
 function UI.New()
   draft = blank()
   dotsOpen = false
+  editing, editingSet = nil, nil
   setBlockName("")
   if nameBox then nameBox:SetText("") end
   edited()
@@ -398,6 +411,7 @@ function UI.Load(name)
   if not stored then return end
   draft = blank()
   draft.name, draft.kind = name, stored.kind
+  editing, editingSet = name, nil
   dotsOpen = false
   draft.dots, draft.fillers = copyEntries(stored.dots), copyEntries(stored.fillers)
   setBlockName("")
@@ -409,7 +423,17 @@ end
 
 function UI.Save()
   confirmDelete = nil
+  local name = Core.ValidateName(draft.name)
+  if name and name ~= editing and ns.Macros.Database().projects[name] and confirmReplace ~= name then
+    confirmReplace = name
+    local ask = "Press Save again to replace " .. name
+    UI.Refresh()
+    say(ask)
+    return nil, ask
+  end
+  confirmReplace = nil
   local ok, err = ns.Macros.Save(draft)
+  if ok then editing = name end
   UI.Refresh()
   if ok then
     say("Saved. Press Pick up and drop it on your action bar.", true)
@@ -554,7 +578,7 @@ local function build()
   nameBox:SetMaxLetters(Core.MAX_NAME)
   nameBox:SetScript("OnTextChanged", function(self)
     draft.name = self:GetText()
-    confirmDelete = nil
+    confirmDelete, confirmReplace = nil, nil
     UI.Refresh()
   end)
   nameBox:SetScript("OnEscapePressed", nameBox.ClearFocus)

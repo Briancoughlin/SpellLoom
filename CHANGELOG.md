@@ -3,6 +3,11 @@
 All notable changes to SpellSmith are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Fixed
+- Saving under the name of another saved macro or DoT set now asks first
+
 ## [0.1.0] - 2026-12-31
 
 ### Added
