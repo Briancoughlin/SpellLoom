@@ -94,7 +94,7 @@ function Core.PlanDots(dots, fillers)
   local now, finish, nextFiller = 0, 0, 1
   repeat
     local due
-    for i, dot in ipairs(dots) do
+    for i = 1, #dots do
       if not expires[i] or now >= expires[i] then
         due = i
         break
