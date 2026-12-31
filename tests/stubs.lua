@@ -16,6 +16,81 @@ function SetSpellBook(lines, items)
   C_SpellBook = spellbook({ lines = lines, items = items })
 end
 
+-- Game state the tests can inspect or change.
+Game = {}
+
+function InCombatLockdown() return Game.combat end
+
+function GetMacroIndexByName(name)
+  for i, macro in ipairs(Game.macros) do
+    if macro.name == name then return i end
+  end
+  return 0
+end
+
+function GetMacroInfo(i)
+  local macro = Game.macros[i]
+  if macro then return macro.name, macro.icon, macro.body end
+end
+
+function CreateMacro(name, icon, body, perChar)
+  Game.calls[#Game.calls + 1] = "create"
+  if Game.createFails == "error" then error("no free slots") end
+  if Game.createFails == "nil" then return nil end
+  Game.macros[#Game.macros + 1] = { name = name, icon = icon, body = body, perChar = perChar }
+  return #Game.macros
+end
+
+function EditMacro(i, name, icon, body)
+  Game.calls[#Game.calls + 1] = "edit"
+  local macro = Game.macros[i]
+  macro.name, macro.icon, macro.body = name, icon, body
+  return i
+end
+
+local Frame = {}
+Frame.__index = Frame
+function Frame:SetAttribute(k, v) self.attributes[k] = v end
+function Frame:GetAttribute(k) return self.attributes[k] end
+function Frame:RegisterForClicks(...) self.clicks = { ... } end
+function Frame:RegisterEvent(event) self.events[event] = true end
+function Frame:SetScript(script, fn) self.scripts[script] = fn end
+
+function CreateFrame(_, name, _, template)
+  local frame = setmetatable({ attributes = {}, events = {}, scripts = {}, template = template }, Frame)
+  if name then Game.frames[name] = frame end
+  Game.created[#Game.created + 1] = frame
+  return frame
+end
+
+function SecureHandlerWrapScript(frame, script, _, body)
+  assert(script == "OnClick" and not frame.wrapped, "wrapped twice")
+  frame.wrapped = assert(loadstring("local self = ...\n" .. body))
+end
+
+-- What the secure button does on a click: run the wrapped snippet, then cast.
+function Click(name)
+  local frame = Game.frames[name]
+  frame.wrapped(frame)
+  return frame.attributes.spell
+end
+
+function Fire(event)
+  for _, frame in ipairs(Game.created) do
+    if frame.events[event] then frame.scripts.OnEvent(frame, event) end
+  end
+end
+
+UIParent = {}
+
 function Reset()
   C_SpellBook = nil
+  SpellSmithDB = nil
+  Game.combat, Game.createFails = false, nil
+  Game.macros, Game.calls = {}, {}
+  -- Frames made while the addon loaded stay registered between tests.
+  Game.frames = Game.frames or {}
+  Game.created = Game.created or {}
+  if NS.Macros then NS.Macros.buttons = {} end
 end
+Game.frames, Game.created, Game.macros, Game.calls, Game.combat = {}, {}, {}, {}, false
