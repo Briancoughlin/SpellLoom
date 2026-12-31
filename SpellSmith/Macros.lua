@@ -36,6 +36,11 @@ local function trimmed(body)
   return (tostring(body or ""):gsub("%s+$", ""))
 end
 
+-- The action bar overlay follows every change to a one-button's next step.
+local function changed()
+  if ns.Icons then ns.Icons.Refresh() end
+end
+
 local function setUpButton(project)
   local button = Macros.buttons[project.seq]
   if not button then
@@ -45,6 +50,7 @@ local function setUpButton(project)
     button:SetAttribute("useOnKeyDown", false)
     button:SetAttribute("type", "spell")
     SecureHandlerWrapScript(button, "OnClick", button, ADVANCE)
+    button:HookScript("PostClick", changed)
     Macros.buttons[project.seq] = button
   end
   local steps = Core.Steps(project.spells)
@@ -53,6 +59,8 @@ local function setUpButton(project)
   button:SetAttribute("step", 1)
   button:SetAttribute("spell", nil)
 end
+
+Macros.Database = database
 
 function Macros.Save(project)
   if InCombatLockdown() then return nil, "Cannot change macros in combat" end
@@ -94,6 +102,23 @@ function Macros.Save(project)
   saved.name, saved.body, saved.seq = name, body, seq
   db.projects[name] = saved
   if saved.kind == "onebutton" then setUpButton(saved) end
+  changed()
+  return true
+end
+
+-- Forgets a saved macro. The game macro goes too, unless it was changed by hand.
+function Macros.Delete(name)
+  if InCombatLockdown() then return nil, "Cannot change macros in combat" end
+  local db = database()
+  local stored = db.projects[name]
+  if not stored then return nil, "That macro is not saved in SpellSmith" end
+  local index = GetMacroIndexByName(name) or 0
+  if index > 0 then
+    local _, _, current = GetMacroInfo(index)
+    if trimmed(current) == trimmed(stored.body) then DeleteMacro(index) end
+  end
+  db.projects[name] = nil
+  changed()
   return true
 end
 
@@ -112,6 +137,7 @@ function Macros.Restore()
   end
   restorePending = false
   eachOneButton(setUpButton)
+  changed()
 end
 
 local events = CreateFrame("Frame")
@@ -126,5 +152,6 @@ events:SetScript("OnEvent", function(_, event)
       local button = Macros.buttons[project.seq]
       if button then button:SetAttribute("step", 1) end
     end)
+    changed()
   end
 end)

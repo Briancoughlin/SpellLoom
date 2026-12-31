@@ -1,0 +1,349 @@
+-- The SpellSmith window.
+local _, ns = ...
+local Core = ns.Core
+
+local UI = {}
+ns.UI = UI
+
+local KINDS = {
+  { key = "simple", label = "Simple", help = "One spell, with optional targeting keys." },
+  { key = "priority", label = "Priority", help = "Tries your spells from the top on each press." },
+  { key = "sequence", label = "Sequence", help = "Steps through in order. Waits on a spell that fails." },
+  { key = "onebutton", label = "One-button", help = "Casts the next spell on every press, even after a fail." },
+}
+local OPTIONS = {
+  { key = "shiftSelf", label = "Hold Shift to cast on yourself" },
+  { key = "mouseover", label = "Cast on your mouseover target" },
+  { key = "selfCast", label = "Always cast on yourself" },
+}
+
+local draft = { name = "", kind = "priority", spells = {}, opts = {} }
+local filter = ""
+local confirmDelete
+local frame, nameBox, help, preview, count, status, deleteButton
+local spellList, savedList, chosenRows, kindButtons, checks = nil, nil, {}, {}, {}
+
+function UI.Draft() return draft end
+
+function UI.VisibleSpells()
+  local out = {}
+  for _, spell in ipairs(ns.Spells.List()) do
+    if filter == "" or spell.name:lower():find(filter, 1, true) then out[#out + 1] = spell end
+  end
+  return out
+end
+
+local function say(text, good)
+  if not status then return end
+  status:SetText(text or "")
+  if good then status:SetTextColor(0.3, 1, 0.3) else status:SetTextColor(1, 0.35, 0.35) end
+end
+
+local function label(parent, text, x, y, font)
+  local s = parent:CreateFontString(nil, "OVERLAY", font or "GameFontNormal")
+  s:SetPoint("TOPLEFT", x, y)
+  s:SetJustifyH("LEFT")
+  s:SetText(text)
+  return s
+end
+
+local function button(parent, text, x, y, width, onClick)
+  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  b:SetSize(width, 22)
+  b:SetPoint("TOPLEFT", x, y)
+  b:SetText(text)
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
+local function row(parent, width, height, y)
+  local r = CreateFrame("Button", nil, parent)
+  r:SetSize(width, height)
+  r:SetPoint("TOPLEFT", 0, y)
+  r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+  r.icon = r:CreateTexture(nil, "ARTWORK")
+  r.icon:SetSize(height - 2, height - 2)
+  r.icon:SetPoint("LEFT", 1, 0)
+  r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.text:SetPoint("LEFT", height + 4, 0)
+  return r
+end
+
+-- A scrolling list whose rows are made as they are first needed.
+local function scrollList(parent, x, y, width, height, rowHeight)
+  local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT", x, y)
+  scroll:SetSize(width, height)
+  local content = CreateFrame("Frame", nil, scroll)
+  content:SetSize(width, height)
+  scroll:SetScrollChild(content)
+  local rows = {}
+  return function(items, render)
+    for i, item in ipairs(items) do
+      rows[i] = rows[i] or row(content, width, rowHeight, -(i - 1) * rowHeight)
+      render(rows[i], item)
+      rows[i]:Show()
+    end
+    for i = #items + 1, #rows do rows[i]:Hide() end
+    content:SetSize(width, math.max(1, #items * rowHeight))
+  end
+end
+
+local function savedNames()
+  local names = {}
+  for name in pairs(ns.Macros.Database().projects) do names[#names + 1] = name end
+  table.sort(names)
+  return names
+end
+
+function UI.Refresh()
+  if not frame then return end
+
+  local known = {}
+  for _, spell in ipairs(ns.Spells.List()) do known[spell.name] = true end
+
+  spellList(UI.VisibleSpells(), function(r, spell)
+    r.icon:SetTexture(spell.icon)
+    r.text:SetText(spell.name)
+    r:SetScript("OnClick", function() UI.AddSpell(spell) end)
+  end)
+
+  savedList(savedNames(), function(r, name)
+    local project = ns.Macros.Database().projects[name]
+    r.icon:SetTexture(project.spells[1] and project.spells[1].icon)
+    r.text:SetText(name)
+    r:SetScript("OnClick", function() UI.Load(name) end)
+  end)
+
+  for i, widgets in ipairs(chosenRows) do
+    local spell = draft.spells[i]
+    widgets.row:SetShown(spell ~= nil)
+    widgets.up:SetShown(spell ~= nil and i > 1)
+    widgets.down:SetShown(spell ~= nil and draft.spells[i + 1] ~= nil)
+    widgets.remove:SetShown(spell ~= nil)
+    if spell then
+      widgets.row.icon:SetTexture(spell.icon)
+      local missing = next(known) and not known[spell.name]
+      widgets.row.text:SetText(missing and ("|cff888888" .. spell.name .. " (not known)|r") or spell.name)
+    end
+  end
+
+  for _, kind in ipairs(KINDS) do
+    if kind.key == draft.kind then
+      kindButtons[kind.key]:LockHighlight()
+      help:SetText(kind.help)
+    else
+      kindButtons[kind.key]:UnlockHighlight()
+    end
+  end
+
+  for _, option in ipairs(OPTIONS) do
+    local check = checks[option.key]
+    check.box:SetShown(draft.kind == "simple")
+    check.text:SetShown(draft.kind == "simple")
+    check.box:SetChecked(draft.opts[option.key] and true or false)
+  end
+
+  local stored = ns.Macros.Database().projects[draft.name]
+  local seq = stored and stored.seq or ns.Macros.Database().nextSeq
+  local body, err = Core.Build(draft.kind, draft.spells, draft.opts, "SpellSmithSeq" .. seq)
+  preview:SetText(body or ("|cffff6060" .. err .. "|r"))
+  count:SetText(body and (#body .. " / " .. Core.MAX_BODY .. " characters") or "")
+  deleteButton:SetText(confirmDelete and "Confirm?" or "Delete")
+end
+
+local function edited()
+  confirmDelete = nil
+  say("")
+  UI.Refresh()
+end
+
+function UI.AddSpell(spell)
+  if draft.kind == "simple" then draft.spells = {} end
+  if not Core.Add(draft.spells, spell) then
+    say("At most " .. Core.MAX_SPELLS .. " spells")
+    return
+  end
+  edited()
+end
+
+function UI.SetKind(kind)
+  draft.kind = kind
+  edited()
+end
+
+function UI.SetName(name)
+  draft.name = name
+  if nameBox then nameBox:SetText(name) end
+  edited()
+end
+
+function UI.Search(text)
+  filter = (text or ""):lower()
+  UI.Refresh()
+end
+
+function UI.New()
+  draft = { name = "", kind = "priority", spells = {}, opts = {} }
+  if nameBox then nameBox:SetText("") end
+  edited()
+end
+
+function UI.Load(name)
+  local stored = ns.Macros.Database().projects[name]
+  if not stored then return end
+  draft = { name = name, kind = stored.kind, spells = {}, opts = {} }
+  for _, spell in ipairs(stored.spells) do Core.Add(draft.spells, spell) end
+  for key, value in pairs(stored.opts or {}) do draft.opts[key] = value end
+  if nameBox then nameBox:SetText(name) end
+  edited()
+end
+
+function UI.Save()
+  confirmDelete = nil
+  local ok, err = ns.Macros.Save(draft)
+  UI.Refresh()
+  if ok then
+    say("Saved. Press Pick up and drop it on your action bar.", true)
+  else
+    say(err)
+  end
+  return ok, err
+end
+
+function UI.PickUp()
+  if InCombatLockdown() then return say("Cannot pick up macros in combat") end
+  local name = Core.ValidateName(draft.name)
+  if not name or not ns.Macros.Database().projects[name] then return say("Save the macro first") end
+  PickupMacro(name)
+end
+
+function UI.Delete()
+  local name = Core.ValidateName(draft.name)
+  if not name or not ns.Macros.Database().projects[name] then return say("Pick a saved macro first") end
+  if confirmDelete ~= name then
+    confirmDelete = name
+    UI.Refresh()
+    return say("Press Confirm to delete " .. name)
+  end
+  confirmDelete = nil
+  local ok, err = ns.Macros.Delete(name)
+  if not ok then
+    UI.Refresh()
+    return say(err)
+  end
+  UI.New()
+  say("Deleted " .. name, true)
+end
+
+local function panel(x, width, title)
+  local p = CreateFrame("Frame", nil, frame, "InsetFrameTemplate")
+  p:SetPoint("TOPLEFT", x, -32)
+  p:SetSize(width, 456)
+  label(p, title, 10, -10)
+  return p
+end
+
+local function build()
+  frame = CreateFrame("Frame", "SpellSmithFrame", UIParent, "BasicFrameTemplateWithInset")
+  frame:SetSize(780, 530)
+  frame:SetPoint("CENTER")
+  frame:SetFrameStrata("HIGH")
+  frame:SetClampedToScreen(true)
+  frame:SetMovable(true)
+  frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+  frame:SetScript("OnShow", function() UI.Refresh() end)
+  frame:RegisterEvent("SPELLS_CHANGED")
+  frame:SetScript("OnEvent", function() if frame:IsShown() then UI.Refresh() end end)
+  table.insert(UISpecialFrames, "SpellSmithFrame") -- closes on Escape
+  label(frame, "SpellSmith", 14, -6)
+
+  local left = panel(10, 230, "Your spells")
+  local search = CreateFrame("EditBox", nil, left, "InputBoxTemplate")
+  search:SetPoint("TOPLEFT", 16, -30)
+  search:SetSize(204, 20)
+  search:SetAutoFocus(false)
+  search:SetScript("OnTextChanged", function(self) UI.Search(self:GetText()) end)
+  search:SetScript("OnEscapePressed", search.ClearFocus)
+  label(left, "Type to search, click to add", 10, -54, "GameFontDisableSmall")
+  spellList = scrollList(left, 8, -72, 192, 376, 24)
+
+  local middle = panel(246, 290, "Macro name")
+  nameBox = CreateFrame("EditBox", nil, middle, "InputBoxTemplate")
+  nameBox:SetPoint("TOPLEFT", 16, -28)
+  nameBox:SetSize(200, 20)
+  nameBox:SetAutoFocus(false)
+  nameBox:SetMaxLetters(Core.MAX_NAME)
+  nameBox:SetScript("OnTextChanged", function(self)
+    draft.name = self:GetText()
+    confirmDelete = nil
+    UI.Refresh()
+  end)
+  nameBox:SetScript("OnEscapePressed", nameBox.ClearFocus)
+  nameBox:SetScript("OnEnterPressed", nameBox.ClearFocus)
+  for i, kind in ipairs(KINDS) do
+    kindButtons[kind.key] = button(middle, kind.label, 10 + ((i - 1) % 2) * 136, -54 - math.floor((i - 1) / 2) * 24,
+      134, function() UI.SetKind(kind.key) end)
+  end
+  help = label(middle, "", 10, -106, "GameFontDisableSmall")
+  help:SetWidth(270)
+  for i = 1, Core.MAX_SPELLS do
+    local y = -138 - (i - 1) * 19
+    local holder = CreateFrame("Frame", nil, middle)
+    holder:SetPoint("TOPLEFT", 10, y)
+    holder:SetSize(196, 18)
+    local r = row(holder, 196, 18, 0)
+    chosenRows[i] = {
+      row = r,
+      up = button(middle, "^", 210, y + 2, 22, function() Core.Move(draft.spells, i, -1); edited() end),
+      down = button(middle, "v", 233, y + 2, 22, function() Core.Move(draft.spells, i, 1); edited() end),
+      remove = button(middle, "x", 256, y + 2, 22, function() Core.Remove(draft.spells, i); edited() end),
+    }
+  end
+  for i, option in ipairs(OPTIONS) do
+    local y = -168 - (i - 1) * 24
+    local box = CreateFrame("CheckButton", nil, middle, "UICheckButtonTemplate")
+    box:SetPoint("TOPLEFT", 8, y)
+    box:SetSize(22, 22)
+    box:SetScript("OnClick", function(self)
+      draft.opts[option.key] = self:GetChecked() and true or nil
+      edited()
+    end)
+    checks[option.key] = { box = box, text = label(middle, option.label, 34, y - 5, "GameFontHighlightSmall") }
+  end
+
+  local right = panel(542, 228, "Saved macros")
+  savedList = scrollList(right, 8, -30, 190, 200, 22)
+  label(right, "What the macro will say", 10, -242)
+  preview = label(right, "", 10, -262, "GameFontHighlightSmall")
+  preview:SetWidth(208)
+  preview:SetHeight(164)
+  preview:SetJustifyV("TOP")
+  count = label(right, "", 10, -434, "GameFontDisableSmall")
+
+  status = label(frame, "", 14, -502, "GameFontHighlightSmall")
+  status:SetWidth(390)
+  button(frame, "New", 418, -498, 70, UI.New)
+  button(frame, "Save", 492, -498, 90, UI.Save)
+  button(frame, "Pick up", 586, -498, 90, UI.PickUp)
+  deleteButton = button(frame, "Delete", 680, -498, 90, UI.Delete)
+  frame:Hide()
+end
+
+function UI.Toggle()
+  if not frame then build() end
+  if frame:IsShown() then
+    frame:Hide()
+  else
+    frame:Show()
+    UI.Refresh()
+  end
+end
+
+SLASH_SPELLSMITH1 = "/spellsmith"
+SLASH_SPELLSMITH2 = "/smith"
+SlashCmdList = SlashCmdList or {}
+SlashCmdList.SPELLSMITH = function() UI.Toggle() end

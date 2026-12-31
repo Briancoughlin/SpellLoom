@@ -6,4 +6,6 @@
 Core.lua
 Spells.lua
 Macros.lua
+Icons.lua
+Minimap.lua
 UI.lua

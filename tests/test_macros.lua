@@ -123,3 +123,27 @@ test("saved spells are a copy of what was passed", function()
   spells[1] = B
   eq(SpellSmithDB.projects.Burst.spells[1].name, "Alpha")
 end)
+
+test("delete removes our macro and forgets it", function()
+  Save(project("simple", { A }))
+  eq(NS.Macros.Delete("Burst"), true)
+  eq(#Game.macros, 0)
+  eq(SpellSmithDB.projects.Burst, nil)
+end)
+
+test("delete leaves a hand-edited macro in the game", function()
+  Save(project("simple", { A }))
+  Game.macros[1].body = "/dance"
+  eq(NS.Macros.Delete("Burst"), true)
+  eq(Game.macros[1].body, "/dance")
+  eq(SpellSmithDB.projects.Burst, nil)
+end)
+
+test("delete does nothing in combat or for an unknown name", function()
+  Save(project("simple", { A }))
+  Game.combat = true
+  fails("combat", NS.Macros.Delete("Burst"))
+  Game.combat = false
+  fails("not saved", NS.Macros.Delete("Nope"))
+  eq(#Game.macros, 1)
+end)
