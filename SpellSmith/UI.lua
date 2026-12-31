@@ -17,9 +17,17 @@ local OPTIONS = {
   { key = "selfCast", label = "Always cast on yourself" },
 }
 
-local draft = { name = "", kind = "priority", spells = {}, opts = {} }
+local MAX_DOTS, MAX_FILLERS = 4, 4
+
+local function blank()
+  return { name = "", kind = "priority", spells = {}, opts = {}, dots = {}, fillers = {} }
+end
+
+local draft = blank()
 local filter = ""
 local confirmDelete
+local dotsOpen, pickFor = false, "dots"
+local dotPanel, dotRows, fillerRows, pickButtons = nil, {}, {}, {}
 local frame, nameBox, help, preview, count, status, deleteButton
 local spellList, savedList, chosenRows, kindButtons, checks = nil, nil, {}, {}, {}
 
@@ -96,8 +104,40 @@ local function savedNames()
   return names
 end
 
+local function refreshDots()
+  if not dotPanel then return end
+  dotPanel:SetShown(dotsOpen)
+  for i, widgets in ipairs(dotRows) do
+    local dot = draft.dots[i]
+    widgets.row:SetShown(dot ~= nil)
+    widgets.seconds:SetShown(dot ~= nil)
+    widgets.remove:SetShown(dot ~= nil)
+    if dot then
+      widgets.row.icon:SetTexture(dot.icon)
+      widgets.row.text:SetText(dot.name)
+      -- Leave the box alone while it already says this, so typing is not disturbed.
+      if tonumber(widgets.seconds:GetText()) ~= dot.duration then
+        widgets.seconds:SetText(dot.duration and tostring(dot.duration) or "")
+      end
+    end
+  end
+  for i, widgets in ipairs(fillerRows) do
+    local spell = draft.fillers[i]
+    widgets.row:SetShown(spell ~= nil)
+    widgets.remove:SetShown(spell ~= nil)
+    if spell then
+      widgets.row.icon:SetTexture(spell.icon)
+      widgets.row.text:SetText(spell.name)
+    end
+  end
+  for key, b in pairs(pickButtons) do
+    if key == pickFor then b:LockHighlight() else b:UnlockHighlight() end
+  end
+end
+
 function UI.Refresh()
   if not frame then return end
+  refreshDots()
 
   local known = {}
   for _, spell in ipairs(ns.Spells.List()) do known[spell.name] = true end
@@ -158,7 +198,49 @@ local function edited()
   UI.Refresh()
 end
 
+local function castSeconds(spell)
+  local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spell.id)
+  return (info and info.castTime or 0) / 1000
+end
+
+local function addToDots(spell)
+  local list = pickFor == "dots" and draft.dots or draft.fillers
+  local limit = pickFor == "dots" and MAX_DOTS or MAX_FILLERS
+  if #list >= limit then return say("At most " .. limit .. " " .. pickFor) end
+  list[#list + 1] = { id = spell.id, name = spell.name, icon = spell.icon, castTime = castSeconds(spell) }
+  edited()
+end
+
+function UI.ShowDots(show)
+  dotsOpen = show
+  pickFor = "dots"
+  edited()
+end
+
+function UI.PickFor(which)
+  pickFor = which
+  UI.Refresh()
+end
+
+function UI.SetDuration(i, text)
+  if draft.dots[i] then draft.dots[i].duration = tonumber(text) end
+end
+
+function UI.BuildDots()
+  local plan, err = Core.PlanDots(draft.dots, draft.fillers)
+  if not plan then
+    say(err)
+    return nil, err
+  end
+  draft.kind, draft.spells = "sequence", plan
+  dotsOpen = false
+  edited()
+  say("Built " .. #plan .. " casts. Name it and press Save.", true)
+  return true
+end
+
 function UI.AddSpell(spell)
+  if dotsOpen then return addToDots(spell) end
   if draft.kind == "simple" then draft.spells = {} end
   if not Core.Add(draft.spells, spell) then
     say("At most " .. Core.MAX_SPELLS .. " spells")
@@ -184,7 +266,8 @@ function UI.Search(text)
 end
 
 function UI.New()
-  draft = { name = "", kind = "priority", spells = {}, opts = {} }
+  draft = blank()
+  dotsOpen = false
   if nameBox then nameBox:SetText("") end
   edited()
 end
@@ -192,7 +275,15 @@ end
 function UI.Load(name)
   local stored = ns.Macros.Database().projects[name]
   if not stored then return end
-  draft = { name = name, kind = stored.kind, spells = {}, opts = {} }
+  draft = blank()
+  draft.name, draft.kind = name, stored.kind
+  dotsOpen = false
+  for _, key in ipairs({ "dots", "fillers" }) do
+    for i, entry in ipairs(stored[key] or {}) do
+      draft[key][i] = { id = entry.id, name = entry.name, icon = entry.icon,
+        castTime = entry.castTime, duration = entry.duration }
+    end
+  end
   for _, spell in ipairs(stored.spells) do Core.Add(draft.spells, spell) end
   for key, value in pairs(stored.opts or {}) do draft.opts[key] = value end
   if nameBox then nameBox:SetText(name) end
@@ -242,6 +333,66 @@ local function panel(x, width, title)
   p:SetSize(width, 456)
   label(p, title, 10, -10)
   return p
+end
+
+-- Covers the two right-hand panels while DoTs and fillers are being chosen.
+local function buildDotPanel()
+  dotPanel = CreateFrame("Frame", nil, frame, "InsetFrameTemplate")
+  dotPanel:SetPoint("TOPLEFT", 246, -32)
+  dotPanel:SetSize(524, 456)
+  dotPanel:SetFrameLevel(frame:GetFrameLevel() + 20)
+  dotPanel:EnableMouse(true)
+  local backing = dotPanel:CreateTexture(nil, "BACKGROUND", nil, 7)
+  backing:SetAllPoints()
+  backing:SetColorTexture(0.06, 0.06, 0.07, 1)
+
+  label(dotPanel, "DoT builder", 12, -10)
+  local intro = label(dotPanel, "Choose where clicked spells go, then click them on the left. "
+    .. "Type how many seconds each DoT lasts.", 12, -30, "GameFontDisableSmall")
+  intro:SetWidth(500)
+  pickButtons.dots = button(dotPanel, "Add DoTs", 12, -62, 120, function() UI.PickFor("dots") end)
+  pickButtons.fillers = button(dotPanel, "Add fillers", 136, -62, 120, function() UI.PickFor("fillers") end)
+
+  label(dotPanel, "DoTs (top one first)", 12, -96)
+  label(dotPanel, "Seconds", 222, -96)
+  for i = 1, MAX_DOTS do
+    local y = -116 - (i - 1) * 26
+    local holder = CreateFrame("Frame", nil, dotPanel)
+    holder:SetPoint("TOPLEFT", 12, y)
+    holder:SetSize(200, 22)
+    local seconds = CreateFrame("EditBox", nil, dotPanel, "InputBoxTemplate")
+    seconds:SetPoint("TOPLEFT", 228, y - 1)
+    seconds:SetSize(46, 20)
+    seconds:SetAutoFocus(false)
+    seconds:SetMaxLetters(4)
+    seconds:SetScript("OnTextChanged", function(self) UI.SetDuration(i, self:GetText()) end)
+    seconds:SetScript("OnEnterPressed", seconds.ClearFocus)
+    seconds:SetScript("OnEscapePressed", seconds.ClearFocus)
+    dotRows[i] = {
+      row = row(holder, 200, 22, 0),
+      seconds = seconds,
+      remove = button(dotPanel, "x", 284, y, 22, function() Core.Remove(draft.dots, i); edited() end),
+    }
+  end
+
+  label(dotPanel, "Fillers (used in turn)", 12, -232)
+  for i = 1, MAX_FILLERS do
+    local y = -252 - (i - 1) * 26
+    local holder = CreateFrame("Frame", nil, dotPanel)
+    holder:SetPoint("TOPLEFT", 12, y)
+    holder:SetSize(200, 22)
+    fillerRows[i] = {
+      row = row(holder, 200, 22, 0),
+      remove = button(dotPanel, "x", 222, y, 22, function() Core.Remove(draft.fillers, i); edited() end),
+    }
+  end
+
+  local note = label(dotPanel, "This counts casts; it cannot see the target. If a DoT is resisted, "
+    .. "you pause, or you switch targets, the timing drifts.", 12, -364, "GameFontDisableSmall")
+  note:SetWidth(500)
+  button(dotPanel, "Build sequence", 12, -420, 130, function() UI.BuildDots() end)
+  button(dotPanel, "Close", 146, -420, 80, function() UI.ShowDots(false) end)
+  dotPanel:Hide()
 end
 
 local function build()
@@ -323,6 +474,9 @@ local function build()
   preview:SetHeight(164)
   preview:SetJustifyV("TOP")
   count = label(right, "", 10, -434, "GameFontDisableSmall")
+
+  buildDotPanel()
+  button(left, "DoT builder...", 130, -4, 92, function() UI.ShowDots(true) end)
 
   status = label(frame, "", 14, -502, "GameFontHighlightSmall")
   status:SetWidth(390)

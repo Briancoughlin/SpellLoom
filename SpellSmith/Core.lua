@@ -75,6 +75,50 @@ function Core.Build(kind, spells, opts, buttonName)
   return body
 end
 
+local GLOBAL_COOLDOWN = 1.5
+
+-- A cast-by-cast timeline: each DoT is cast again once its time is up, and
+-- fillers fill the gaps. The cycle ends when the first round of DoTs has all
+-- run out, because the sequence then starts over.
+-- dots and fillers are spells with castTime (seconds); dots also have duration.
+function Core.PlanDots(dots, fillers)
+  if #dots == 0 then return nil, "Add at least one DoT" end
+  if #fillers == 0 then return nil, "Add a filler spell" end
+  for _, dot in ipairs(dots) do
+    if not dot.duration or dot.duration <= 0 then
+      return nil, dot.name .. ": enter how many seconds it lasts"
+    end
+  end
+
+  local plan, expires = {}, {}
+  local now, finish, nextFiller = 0, 0, 1
+  repeat
+    local due
+    for i, dot in ipairs(dots) do
+      if not expires[i] or now >= expires[i] then
+        due = i
+        break
+      end
+    end
+    local spell = due and dots[due] or fillers[nextFiller]
+    if due then
+      local first = not expires[due]
+      expires[due] = now + (spell.castTime or 0) + spell.duration
+      if first then finish = math.max(finish, expires[due]) end
+    else
+      nextFiller = nextFiller % #fillers + 1
+    end
+    if #plan == Core.MAX_SPELLS then
+      return nil, "That needs more than " .. Core.MAX_SPELLS .. " casts. Use fewer or shorter DoTs"
+    end
+    Core.Add(plan, spell)
+    now = now + math.max(spell.castTime or 0, GLOBAL_COOLDOWN)
+    local waiting = false
+    for i = 1, #dots do waiting = waiting or not expires[i] end
+  until not waiting and now >= finish
+  return plan
+end
+
 function Core.Add(list, spell)
   if #list >= Core.MAX_SPELLS then return false end
   list[#list + 1] = { id = spell.id, name = spell.name, icon = spell.icon }

@@ -27,6 +27,12 @@ it, save it, and pick it up to drop on an action bar.
 - Delete for saved macros (my call), with a second click to confirm. It removes
   the game macro only if SpellSmith made it and it is unchanged.
 
+## DoT builder (added on request)
+Pick up to 4 DoTs with how long each lasts, and up to 4 fillers. It writes a
+Sequence that recasts each DoT only after its time is up, counting each cast as
+its cast time or 1.5s. It estimates; it cannot see the target. A plan over 16
+casts is refused.
+
 ## Non-goals
 Choosing spells from combat state (Forever does not allow it), picking spell
 ranks, account-wide macros, replacing MacroMaker.

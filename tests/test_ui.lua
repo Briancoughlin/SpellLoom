@@ -15,6 +15,7 @@ local function widget()
       SetChecked = function(w, v) w.checked = v end,
       GetStringHeight = function() return 14 end,
       GetWidth = function() return 140 end,
+      GetFrameLevel = function() return 1 end,
       CreateTexture = widget,
       CreateFontString = widget,
     }
@@ -94,4 +95,40 @@ test("slash command toggles the window", function()
   assert(SlashCmdList.SPELLSMITH, "no slash command")
   eq(SLASH_SPELLSMITH1, "/spellsmith")
   eq(SLASH_SPELLSMITH2, "/smith")
+end)
+
+test("dot builder turns picked spells into a sequence and keeps the settings", function()
+  open()
+  C_Spell = { GetSpellInfo = function(id) return { castTime = id == 2 and 2000 or 0 } end }
+  NS.UI.ShowDots(true)
+  NS.UI.PickFor("dots")
+  NS.UI.AddSpell(A)
+  NS.UI.SetDuration(1, "9")
+  NS.UI.PickFor("fillers")
+  NS.UI.AddSpell(B)
+  eq(NS.UI.BuildDots(), true)
+  eq(NS.UI.Draft().kind, "sequence")
+  eq(table.concat(NS.Core.Steps(NS.UI.Draft().spells), " "), "Alpha Beta Beta Beta Beta")
+  NS.UI.SetName("Dots")
+  eq(NS.UI.Save(), true)
+  NS.UI.New()
+  NS.UI.Load("Dots")
+  eq(NS.UI.Draft().dots[1].duration, 9)
+  eq(NS.UI.Draft().fillers[1].name, "Beta")
+end)
+
+test("spells go to the macro again once the dot builder is closed", function()
+  open()
+  NS.UI.ShowDots(true)
+  NS.UI.ShowDots(false)
+  NS.UI.AddSpell(A)
+  eq(#NS.UI.Draft().spells, 1)
+  eq(#NS.UI.Draft().dots, 0)
+end)
+
+test("dot builder explains why it cannot build", function()
+  open()
+  NS.UI.ShowDots(true)
+  local ok, err = NS.UI.BuildDots()
+  fails("DoT", ok, err)
 end)

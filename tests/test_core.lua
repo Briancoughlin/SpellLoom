@@ -78,3 +78,37 @@ test("move and remove", function()
   eq(list[1].name, "Alpha")
   eq(#list, 1)
 end)
+
+local function dot(name, duration, castTime) return { id = 1, name = name, icon = 1, duration = duration, castTime = castTime or 0 } end
+local function filler(name, castTime) return { id = 2, name = name, icon = 2, castTime = castTime or 2 } end
+local function planned(dots, fillers)
+  local spells, err = NS.Core.PlanDots(dots, fillers)
+  if not spells then return nil, err end
+  return table.concat(NS.Core.Steps(spells), " ")
+end
+
+test("recasts a dot only after it has run out", function()
+  -- Moon at 0s, then fillers at 1.5, 3.5, 5.5, 7.5; it expires at 9 so the cycle ends at 9.5.
+  eq(planned({ dot("Moon", 9) }, { filler("W") }), "Moon W W W W")
+end)
+test("renews each dot on its own timer", function()
+  -- Short lasts 6s, Long 15s from 1.5s. Short is due again at 6s and 12s.
+  eq(planned({ dot("Short", 6), dot("Long", 15) }, { filler("F", 1.5) }),
+    "Short Long F F Short F F F Short F F")
+end)
+test("a dot's cast time delays when it runs out", function()
+  -- Applied at 2s, so it lasts until 8s: casts at 0, then fillers at 2, 4, 6.
+  eq(planned({ dot("Immo", 6, 2) }, { filler("F") }), "Immo F F F")
+end)
+test("takes fillers in turn", function()
+  eq(planned({ dot("Moon", 8) }, { filler("A"), filler("B") }), "Moon A B A B")
+end)
+test("instant fillers still take the global cooldown", function()
+  eq(planned({ dot("Moon", 6) }, { filler("I", 0) }), "Moon I I I")
+end)
+test("dot plan refusals", function()
+  fails("DoT", planned({}, { filler("F") }))
+  fails("filler", planned({ dot("Moon", 9) }, {}))
+  fails("Moon", planned({ dot("Moon", 0) }, { filler("F") }))
+  fails("16 casts", planned({ dot("Moon", 60) }, { filler("F") }))
+end)

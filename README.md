@@ -13,6 +13,11 @@ a type, click spells, press **Save**, then **Pick up** and drop it on a bar.
 | Sequence | Steps through in order, waiting on a spell that fails |
 | One-button | Casts the next spell on every press |
 
+## DoT builder
+Press **DoT builder...**, add your DoTs with how many seconds each lasts, add
+fillers, then **Build sequence**, name it and **Save**. It counts casts, so a
+resisted DoT, a pause or a target switch puts the timing out.
+
 A one-button macro cannot change its own icon in combat, so SpellSmith draws
 the next spell's icon over it on the default action bars.
 
