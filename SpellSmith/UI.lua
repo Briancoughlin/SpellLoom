@@ -29,6 +29,8 @@ local confirmDelete
 local dotsOpen, pickFor = false, "dots"
 local dotRows, fillerRows, pickButtons = {}, {}, {}
 local tabs, saveButtons = {}, {}
+local blockName, confirmBlock = "", nil
+local blockNameBox, deleteBlockButton
 UI.panels = {}
 local frame, nameBox, help, preview, count, status, deleteButton
 local spellList, savedList, chosenRows, kindButtons, checks = nil, nil, {}, {}, {}
@@ -39,6 +41,31 @@ function UI.VisibleSpells()
   local out = {}
   for _, spell in ipairs(ns.Spells.List()) do
     if filter == "" or spell.name:lower():find(filter, 1, true) then out[#out + 1] = spell end
+  end
+  return out
+end
+
+local function blocks()
+  local db = ns.Macros.Database()
+  db.blocks = db.blocks or {}
+  return db.blocks
+end
+
+-- Names of the saved DoT sets that match the search.
+function UI.VisibleBlocks()
+  local out = {}
+  for name in pairs(blocks()) do
+    if filter == "" or name:lower():find(filter, 1, true) then out[#out + 1] = name end
+  end
+  table.sort(out)
+  return out
+end
+
+local function copyEntries(list)
+  local out = {}
+  for i, entry in ipairs(list or {}) do
+    out[i] = { id = entry.id, name = entry.name, icon = entry.icon,
+      castTime = entry.castTime, duration = entry.duration }
   end
   return out
 end
@@ -148,11 +175,25 @@ function UI.Refresh()
   local known = {}
   for _, spell in ipairs(ns.Spells.List()) do known[spell.name] = true end
 
-  spellList(UI.VisibleSpells(), function(r, spell)
-    r.icon:SetTexture(spell.icon)
-    r.text:SetText(spell.name)
-    r:SetScript("OnClick", function() UI.AddSpell(spell) end)
+  -- Saved DoT sets first, then the spellbook.
+  local entries = {}
+  for _, name in ipairs(UI.VisibleBlocks()) do entries[#entries + 1] = { block = name } end
+  for _, spell in ipairs(UI.VisibleSpells()) do entries[#entries + 1] = spell end
+  spellList(entries, function(r, entry)
+    if entry.block then
+      local first = blocks()[entry.block].dots[1]
+      r.icon:SetTexture(first and first.icon)
+      r.text:SetText("|cffffd100DoT set:|r " .. entry.block)
+      r:SetScript("OnClick", function()
+        if dotsOpen then UI.LoadBlock(entry.block) else UI.AddBlock(entry.block) end
+      end)
+    else
+      r.icon:SetTexture(entry.icon)
+      r.text:SetText(entry.name)
+      r:SetScript("OnClick", function() UI.AddSpell(entry) end)
+    end
   end)
+  deleteBlockButton:SetText(confirmBlock and "Confirm?" or "Delete set")
 
   savedList(savedNames(), function(r, name)
     local project = ns.Macros.Database().projects[name]
@@ -199,7 +240,7 @@ function UI.Refresh()
 end
 
 local function edited()
-  confirmDelete = nil
+  confirmDelete, confirmBlock = nil, nil
   say("")
   UI.Refresh()
 end
@@ -245,6 +286,79 @@ function UI.BuildDots()
   return true
 end
 
+local function setBlockName(name)
+  blockName = name
+  if blockNameBox then blockNameBox:SetText(name) end
+end
+
+function UI.SetBlockName(name)
+  setBlockName(name)
+  confirmBlock = nil
+end
+
+function UI.SaveBlock()
+  local name, err = Core.ValidateName(blockName)
+  if name then
+    local plan
+    plan, err = Core.PlanDots(draft.dots, draft.fillers)
+    if not plan then name = nil end
+  end
+  if not name then
+    say(err)
+    return nil, err
+  end
+  blocks()[name] = { dots = copyEntries(draft.dots), fillers = copyEntries(draft.fillers) }
+  edited()
+  say("Saved DoT set " .. name .. ". It is now at the top of your spell list.", true)
+  return true
+end
+
+function UI.LoadBlock(name)
+  local block = blocks()[name]
+  if not block then return end
+  draft.dots, draft.fillers = copyEntries(block.dots), copyEntries(block.fillers)
+  setBlockName(name)
+  edited()
+end
+
+function UI.DeleteBlock()
+  local name = Core.ValidateName(blockName)
+  if not name or not blocks()[name] then return say("Click a saved DoT set in the list first") end
+  if confirmBlock ~= name then
+    confirmBlock = name
+    UI.Refresh()
+    return say("Press Confirm to delete the set " .. name)
+  end
+  blocks()[name] = nil
+  draft.dots, draft.fillers = {}, {}
+  setBlockName("")
+  edited()
+  say("Deleted the set " .. name, true)
+end
+
+-- Adds all of a set's casts to the macro, or none of them.
+function UI.AddBlock(name)
+  local block = blocks()[name]
+  if not block then return end
+  local plan, err = Core.PlanDots(block.dots, block.fillers)
+  if not plan then return say(err) end
+  if draft.kind == "simple" or draft.kind == "priority" then
+    if draft.kind == "simple" then draft.spells = {} end
+    draft.kind = "sequence"
+  end
+  if #draft.spells + #plan > Core.MAX_SPELLS then
+    edited()
+    return say(name .. " needs " .. #plan .. " casts; there is room for " .. (Core.MAX_SPELLS - #draft.spells))
+  end
+  for _, spell in ipairs(plan) do Core.Add(draft.spells, spell) end
+  edited()
+  if draft.kind == "onebutton" then
+    say("Added. One-button moves on every press, so DoT timing will drift; Sequence holds it better.")
+  else
+    say("Added " .. #plan .. " casts from " .. name, true)
+  end
+end
+
 function UI.AddSpell(spell)
   if dotsOpen then return addToDots(spell) end
   if draft.kind == "simple" then draft.spells = {} end
@@ -274,6 +388,7 @@ end
 function UI.New()
   draft = blank()
   dotsOpen = false
+  setBlockName("")
   if nameBox then nameBox:SetText("") end
   edited()
 end
@@ -284,12 +399,8 @@ function UI.Load(name)
   draft = blank()
   draft.name, draft.kind = name, stored.kind
   dotsOpen = false
-  for _, key in ipairs({ "dots", "fillers" }) do
-    for i, entry in ipairs(stored[key] or {}) do
-      draft[key][i] = { id = entry.id, name = entry.name, icon = entry.icon,
-        castTime = entry.castTime, duration = entry.duration }
-    end
-  end
+  draft.dots, draft.fillers = copyEntries(stored.dots), copyEntries(stored.fillers)
+  setBlockName("")
   for _, spell in ipairs(stored.spells) do Core.Add(draft.spells, spell) end
   for key, value in pairs(stored.opts or {}) do draft.opts[key] = value end
   if nameBox then nameBox:SetText(name) end
@@ -388,6 +499,21 @@ local function buildDotPanel()
   local note = label(dotPanel, "This counts casts; it cannot see the target. If a DoT is resisted, "
     .. "you pause, or you switch targets, the timing drifts.", 12, -364, "GameFontDisableSmall")
   note:SetWidth(500)
+  label(dotPanel, "Save as a DoT set", 320, -96)
+  blockNameBox = CreateFrame("EditBox", nil, dotPanel, "InputBoxTemplate")
+  blockNameBox:SetPoint("TOPLEFT", 326, -116)
+  blockNameBox:SetSize(180, 20)
+  blockNameBox:SetAutoFocus(false)
+  blockNameBox:SetMaxLetters(Core.MAX_NAME)
+  blockNameBox:SetScript("OnTextChanged", function(self) blockName = self:GetText() end)
+  blockNameBox:SetScript("OnEnterPressed", blockNameBox.ClearFocus)
+  blockNameBox:SetScript("OnEscapePressed", blockNameBox.ClearFocus)
+  button(dotPanel, "Save set", 320, -144, 90, function() UI.SaveBlock() end)
+  deleteBlockButton = button(dotPanel, "Delete set", 414, -144, 96, function() UI.DeleteBlock() end)
+  local hint = label(dotPanel, "Saved sets appear at the top of your spell list. Click one on the "
+    .. "Macro tab to add its casts, or here to change it.", 320, -174, "GameFontDisableSmall")
+  hint:SetWidth(190)
+
   button(dotPanel, "Build sequence", 12, -420, 130, function() UI.BuildDots() end)
 end
 

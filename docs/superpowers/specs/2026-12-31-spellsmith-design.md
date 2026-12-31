@@ -33,6 +33,9 @@ Sequence that recasts each DoT only after its time is up, counting each cast as
 its cast time or 1.5s. It estimates; it cannot see the target. A plan over 16
 casts is refused.
 
+A DoT set can be saved by name. It is listed with the spells, and clicking it
+adds all its casts to the macro (switching Simple or Priority to Sequence).
+
 ## Non-goals
 Choosing spells from combat state (Forever does not allow it), picking spell
 ranks, account-wide macros, replacing MacroMaker.

@@ -18,6 +18,9 @@ Open the **DoT builder** tab, add your DoTs with how many seconds each lasts, ad
 fillers, then **Build sequence**, name it and **Save**. It counts casts, so a
 resisted DoT, a pause or a target switch puts the timing out.
 
+**Save set** keeps the DoTs and fillers as an entry at the top of the spell
+list. Click it on the Macro tab to add its casts to the macro being built.
+
 A one-button macro cannot change its own icon in combat, so SpellSmith draws
 the next spell's icon over it on the default action bars.
 
