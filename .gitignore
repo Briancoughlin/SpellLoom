@@ -1,2 +1,4 @@
 .deps/
 .superpowers/
+__pycache__/
+.ruff_cache/

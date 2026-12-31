@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs the same checks as CI before a commit.
+set -e
+PY="py -3.11"
+command -v py >/dev/null 2>&1 || PY=python3
+PYTHONPATH=.deps $PY -m ruff check tests tools
+$PY tools/check_safety.py
+$PY tests/test_safety.py
+$PY tests/run.py

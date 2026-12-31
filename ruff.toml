@@ -1,0 +1,7 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = [".deps"]
+
+[lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E402"]  # tests add their folder to the path before importing

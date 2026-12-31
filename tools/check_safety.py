@@ -12,7 +12,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORBIDDEN = {
     "runs text as code": r"\b(loadstring|RunScript|RunMacroText|setfenv|getfenv)\b",
     "runs a script from a macro": r"/(run|script|console)\b",
-    "sends chat, addon messages or mail": r"\b(SendChatMessage|SendAddonMessage\w*|BNSendWhisper|BNSendGameData|SendMail)\b",
+    "sends chat, addon messages or mail": r"\b(SendChatMessage|SendAddonMessage\w*|SendMail|"
+                                          r"BNSendWhisper|BNSendGameData)\b",
     "moves money or items": r"\b(SetTradeMoney|AcceptTrade|SetSendMailMoney|PickupPlayerMoney|DeleteCursorItem|"
                             r"C_AuctionHouse|PostAuction|DepositGuildBankMoney|WithdrawGuildBankMoney)\b",
     "changes guild, group or friends": r"\b(Guild(Invite|Uninvite|Promote|Disband|Leave)|InviteUnit|C_FriendList)\b",

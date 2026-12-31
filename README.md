@@ -1,10 +1,32 @@
 # SpellSmith
 
-Build macros for WoW Forever by clicking spells.
+A World of Warcraft: Forever addon that builds macros by clicking spells,
+including a one-button macro and timed DoT sequences.
+
+[![check](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml/badge.svg)](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml)
+
+## Features
+- **Click to build.** Pick spells from a searchable list; no typing macro text.
+- **Four macro types**, saved as ordinary character macros.
+- **DoT builder.** Recast each DoT when its time should be up, with fillers between.
+- **DoT sets.** Save a DoT setup and drop it into any macro.
+- **Next-spell icon** on the action bar for one-button macros.
+- **Rank free.** Macros name spells without a rank, so they use your highest.
+- **Careful with your macros.** It will not overwrite or delete one it did not make.
+
+## Install
+1. Download this repository (**Code > Download ZIP**).
+2. Copy the `SpellSmith` folder into `World of Warcraft\_forever_\Interface\AddOns`.
+3. Close WoW completely and reopen it.
+
+Interface version: 16001.
 
 ## Use
-Open with the minimap button, `/spellsmith` or `/smith`. Name the macro, choose
-a type, click spells, press **Save**, then **Pick up** and drop it on a bar.
+Open with the minimap button (a book), `/spellsmith` or `/smith`.
+
+1. Type a macro name (up to 16 characters).
+2. Choose a type and click spells.
+3. Press **Save**, then **Pick up**, and drop it on an action bar.
 
 | Type | What a key press does |
 |---|---|
@@ -13,23 +35,40 @@ a type, click spells, press **Save**, then **Pick up** and drop it on a bar.
 | Sequence | Steps through in order, waiting on a spell that fails |
 | One-button | Casts the next spell on every press |
 
-## DoT builder
-Open the **DoT builder** tab, add your DoTs with how many seconds each lasts, add
-fillers, then **Build sequence**, name it and **Save**. It counts casts, so a
-resisted DoT, a pause or a target switch puts the timing out.
+### DoT builder
+1. Open the **DoT builder** tab.
+2. Add DoTs with how many seconds each lasts, then add fillers.
+3. Press **Build sequence**, name it and **Save**.
 
 **Save set** keeps the DoTs and fillers as an entry at the top of the spell
-list. Click it on the Macro tab to add its casts to the macro being built.
+list. Click it on the Macro tab to add its casts.
 
-A one-button macro cannot change its own icon in combat, so SpellSmith draws
-the next spell's icon over it on the default action bars.
+## Limitations
+- WoW does not let an addon choose spells from what is happening in combat.
+  Sequences follow an order set in advance.
+- The DoT builder counts casts. A resisted DoT, a pause or a target switch puts
+  the timing out. DoT durations are typed by you and do not follow new ranks.
+- A macro holds 16 casts and 255 characters.
+- **Saving under the name of another SpellSmith macro replaces it without asking.**
+- After a `/reload` in combat, one-button macros wait until combat ends.
+- The next-spell icon covers the default action bars only.
+- One-button behaviour in combat has not been confirmed in game.
 
-## Install
-Copy the `SpellSmith` folder into `_forever_\Interface\AddOns`.
+## Troubleshooting
+| Problem | Try |
+|---|---|
+| Addon not listed | Restart WoW completely; check the folder is `AddOns\SpellSmith` |
+| "did not make" or "changed outside" | Rename your macro, or choose another name |
+| Cannot save | Leave combat; check your character macro slots are not full |
 
-## Test
+## Development
     py -3.11 -m pip install --target .deps -r tests/requirements.txt
-    py -3.11 tests/run.py
+    py -3.11 tools/check_safety.py
     py -3.11 tests/test_safety.py
+    py -3.11 tests/run.py
 
-See [SECURITY.md](SECURITY.md) for how changes are checked.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/testing.md](docs/testing.md),
+[docs/design.md](docs/design.md) and [SECURITY.md](SECURITY.md).
+
+## Licence
+[MIT](LICENSE)

@@ -5,7 +5,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, ".deps"))
-from lupa.lua51 import LuaRuntime  # noqa: E402
+from lupa.lua51 import LuaRuntime
 
 HELPERS = r"""
 NS, TESTS = {}, {}
@@ -34,7 +34,7 @@ def addon_files():
     if not os.path.exists(toc):
         return []
     lines = [line.strip() for line in read(toc).splitlines()]
-    return [os.path.join(ROOT, "SpellSmith", l) for l in lines if l and not l.startswith("#")]
+    return [os.path.join(ROOT, "SpellSmith", name) for name in lines if name and not name.startswith("#")]
 
 
 def main():

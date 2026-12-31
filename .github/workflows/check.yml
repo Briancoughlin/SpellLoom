@@ -20,6 +20,11 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install --target .deps -r tests/requirements.txt
-      - run: python tools/check_safety.py
+      - name: Lint Python
+        run: PYTHONPATH=.deps python -m ruff check tests tools
+      - name: Lint Lua
+        run: sudo apt-get update && sudo apt-get install -y lua-check && luacheck SpellSmith
+      - name: Safety scan
+        run: python tools/check_safety.py
       - run: python tests/test_safety.py
       - run: python tests/run.py
