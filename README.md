@@ -5,7 +5,7 @@ including a one-button macro and timed DoT sequences.
 
 [![check](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml/badge.svg)](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml)
 
-![The Macro tab: spells on the left, the macro being built in the middle, saved macros on the right](docs/images/macro-tab.webp)
+![The Macro tab with a one-button rotation, and the first-run tutorial below](docs/images/macro-tab.webp)
 
 ## Why I built this
 I can't code, but I understand code and I understand needs. Writing macros by
@@ -47,7 +47,7 @@ Open with the minimap button (a book), `/spellsmith` or `/smith`.
 | One-button | Casts the next spell on every press |
 
 ### DoT builder
-![The DoT builder tab, showing a tooltip over Add fillers](docs/images/dot-builder.webp)
+![The DoT builder tab with its tutorial highlighting the spell list](docs/images/dot-builder.webp)
 
 1. Open the **DoT builder** tab.
 2. Add DoTs with how many seconds each lasts, then add fillers.
@@ -79,7 +79,7 @@ list. Click it on the Macro tab to add its casts.
     py -3.11 tests/run.py
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/testing.md](docs/testing.md),
-[docs/design.md](docs/design.md) and [SECURITY.md](SECURITY.md).
+[docs/design.md](docs/design.md) (which includes how it was built) and [SECURITY.md](SECURITY.md).
 
 ## Licence
 [MIT](LICENSE)
