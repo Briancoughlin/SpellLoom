@@ -1,6 +1,6 @@
 # SpellSmith: design
 
-A new WoW Forever addon (interface 16001). "SpellSmith" is a working name.
+A WoW Forever addon (interface 16001).
 
 ## Intent
 Build macros by clicking spells instead of typing macro text, including a
@@ -18,16 +18,16 @@ it, save it, and pick it up to drop on an action bar.
 | Sequence | `/castsequence`, which waits on a spell that fails |
 | One-button | Moves to the next spell on every press, even if one fails |
 
-## Added on request
+## Window and controls
 - A draggable minimap button that opens the window.
 - A polished window: spell search, clear type choice, live preview.
 - The action bar button for a one-button macro shows the icon of the spell the
   next press casts. It is drawn over the button (the macro itself cannot change
   in combat) and covers the default action bars only.
-- Delete for saved macros (my call), with a second click to confirm. It removes
+- Delete for saved macros, with a second click to confirm. It removes
   the game macro only if SpellSmith made it and it is unchanged.
 
-## DoT builder (added on request)
+## DoT builder
 Pick up to 4 DoTs with how long each lasts, and up to 4 fillers. It writes a
 Sequence that recasts each DoT only after its time is up, counting each cast as
 its cast time or 1.5s. It estimates; it cannot see the target. A plan over 16
@@ -49,9 +49,9 @@ ranks, account-wide macros, replacing MacroMaker.
 1. **Ordinary macros only.** Simplest, but no true one-button.
 2. **Ordinary macros plus an addon-run button for one-button.** *Chosen.*
    Advances every press; needs an in-game check that Forever allows it.
-3. **Extend MacroMaker.** Less UI to build, but the request was a new addon.
+3. **Extend MacroMaker.** Less UI to build, but the aim was a new addon.
 
-## My calls
+## Decisions
 - Passive and unlearned spells are hidden; each spell is listed once and casts
   its highest rank.
 - At most 16 spells per macro.
@@ -62,4 +62,5 @@ ranks, account-wide macros, replacing MacroMaker.
 ## Tested in game (31 Dec 2026)
 A macro can `/click` an addon button that casts a spell directly and changes
 spell each press. Macro text on that button does not run when reached from a
-macro, so one-button steps are spell names. Not yet checked in combat.
+macro, so one-button steps are spell names. Confirmed working in combat on
+1 January 2027.
