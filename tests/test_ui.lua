@@ -28,10 +28,15 @@ end
 local A = { id = 1, name = "Alpha", icon = 11 }
 local B = { id = 2, name = "Beta", icon = 22 }
 
-local made = {}
+local made, framed = {}, {}
 local function open()
-  CreateFrame = function(kind)
+  CreateFrame = function(kind, _, _, template)
     local w = widget()
+    -- The framed template comes with its own X button.
+    if template == "BasicFrameTemplateWithInset" then
+      w.CloseButton = widget()
+      framed[#framed + 1] = w
+    end
     made[#made + 1] = { kind = kind, w = w }
     return w
   end
@@ -392,4 +397,13 @@ test("opening the DoT tab does not interrupt the first tutorial", function()
   NS.UI.ShowDots(true)
   eq(NS.Help.Step(), "kind")
   eq(SpellSmithDB.dotTutorialSeen, nil)
+end)
+
+test("the X on the tutorial box ends the tutorial", function()
+  fresh()
+  NS.Help.Start()
+  local box = framed[#framed]
+  assert(box.CloseButton.scripts.OnClick, "the X only hides the box")
+  box.CloseButton.scripts.OnClick(box.CloseButton)
+  eq(NS.Help.Step(), nil)
 end)

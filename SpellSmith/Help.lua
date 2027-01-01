@@ -189,6 +189,8 @@ function Help.Attach(window)
   callout:SetFrameStrata("DIALOG")
   callout:SetClampedToScreen(true)
   callout:EnableMouse(true)
+  -- The template's own X would only hide the box, and the next step would show it again.
+  if callout.CloseButton then callout.CloseButton:SetScript("OnClick", Help.Stop) end
   callout.title = callout:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   callout.title:SetPoint("TOPLEFT", 12, -6)
   callout.text = callout:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
