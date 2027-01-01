@@ -3,7 +3,7 @@
 A World of Warcraft: Forever addon that builds macros by clicking spells,
 including a one-button macro and timed DoT sequences.
 
-[![check](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml/badge.svg)](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml)
+[![check](https://github.com/Briancoughlin/SpellLoom/actions/workflows/check.yml/badge.svg)](https://github.com/Briancoughlin/SpellLoom/actions/workflows/check.yml)
 
 ![The Macro tab with a one-button rotation, and the first-run tutorial below](docs/images/macro-tab.webp)
 
@@ -25,7 +25,7 @@ I described what I needed, tried it in game and changed it when it didn't work.
 
 ## Install
 1. Download `SpellLoom-<version>.zip` from the
-   [releases page](https://github.com/Briancoughlin/SpellSmith/releases).
+   [releases page](https://github.com/Briancoughlin/SpellLoom/releases).
 2. Unzip it and copy the `SpellLoom` folder into `World of Warcraft\_forever_\Interface\AddOns`.
 3. Close WoW completely and reopen it.
 

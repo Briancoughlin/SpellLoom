@@ -1,8 +1,8 @@
 # Contributing to SpellLoom
 
 ## Setup
-    git clone https://github.com/Briancoughlin/SpellSmith.git
-    cd SpellSmith
+    git clone https://github.com/Briancoughlin/SpellLoom.git
+    cd SpellLoom
     py -3.11 -m pip install --target .deps -r tests/requirements.txt
     git config core.hooksPath .githooks
 
