@@ -24,8 +24,9 @@ I described what I needed, tried it in game and changed it when it didn't work.
 - **Careful with your macros.** It will not overwrite or delete one it did not make.
 
 ## Install
-1. Download this repository (**Code > Download ZIP**).
-2. Copy the `SpellSmith` folder into `World of Warcraft\_forever_\Interface\AddOns`.
+1. Download `SpellSmith-<version>.zip` from the
+   [releases page](https://github.com/Briancoughlin/SpellSmith/releases).
+2. Unzip it and copy the `SpellSmith` folder into `World of Warcraft\_forever_\Interface\AddOns`.
 3. Close WoW completely and reopen it.
 
 Interface version: 16001.
