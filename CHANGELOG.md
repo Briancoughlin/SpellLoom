@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
 ### Added
 - Hover tooltips on every control
 - Tutorials for your first macro and for the DoT builder, replayed with the ? button
