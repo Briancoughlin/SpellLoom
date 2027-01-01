@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- The X on the tutorial box now ends the tutorial
+
 ## [0.2.0] - 2027-01-01
 
 ### Added
