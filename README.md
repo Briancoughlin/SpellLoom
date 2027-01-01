@@ -5,6 +5,14 @@ including a one-button macro and timed DoT sequences.
 
 [![check](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml/badge.svg)](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml)
 
+![The Macro tab: spells on the left, the macro being built in the middle, saved macros on the right](docs/images/macro-tab.webp)
+
+## Why I built this
+I can't code, but I understand code and I understand needs. Writing macros by
+hand was an annoyance I wanted gone, and this is something I can now do for
+myself without asking someone else to make it. I built it with Claude Code:
+I described what I needed, tried it in game and changed it when it didn't work.
+
 ## Features
 - **Learn as you go.** Short tutorials for your first macro and the DoT builder (replay with **?**) and tooltips on every control.
 - **Click to build.** Pick spells from a searchable list; no typing macro text.
@@ -38,6 +46,8 @@ Open with the minimap button (a book), `/spellsmith` or `/smith`.
 | One-button | Casts the next spell on every press |
 
 ### DoT builder
+![The DoT builder tab, showing a tooltip over Add fillers](docs/images/dot-builder.webp)
+
 1. Open the **DoT builder** tab.
 2. Add DoTs with how many seconds each lasts, then add fillers.
 3. Press **Build sequence**, name it and **Save**.
@@ -53,7 +63,6 @@ list. Click it on the Macro tab to add its casts.
 - A macro holds 16 casts and 255 characters.
 - After a `/reload` in combat, one-button macros wait until combat ends.
 - The next-spell icon covers the default action bars only.
-- One-button behaviour in combat has not been confirmed in game.
 
 ## Troubleshooting
 | Problem | Try |
