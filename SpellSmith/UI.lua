@@ -88,12 +88,13 @@ local function label(parent, text, x, y, font)
   return s
 end
 
-local function button(parent, text, x, y, width, onClick)
+local function button(parent, text, x, y, width, onClick, tip)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(width, 22)
   b:SetPoint("TOPLEFT", x, y)
   b:SetText(text)
   b:SetScript("OnClick", onClick)
+  ns.Help.Tip(b, tip)
   return b
 end
 
@@ -111,7 +112,7 @@ local function row(parent, width, height, y)
 end
 
 -- A scrolling list whose rows are made as they are first needed.
-local function scrollList(parent, x, y, width, height, rowHeight)
+local function scrollList(parent, x, y, width, height, rowHeight, tip)
   local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", x, y)
   scroll:SetSize(width, height)
@@ -121,7 +122,7 @@ local function scrollList(parent, x, y, width, height, rowHeight)
   local rows = {}
   return function(items, render)
     for i, item in ipairs(items) do
-      rows[i] = rows[i] or row(content, width, rowHeight, -(i - 1) * rowHeight)
+      rows[i] = rows[i] or ns.Help.Tip(row(content, width, rowHeight, -(i - 1) * rowHeight), tip)
       render(rows[i], item)
       rows[i]:Show()
     end
@@ -175,6 +176,7 @@ end
 function UI.Refresh()
   if not frame then return end
   refreshDots()
+  ns.Help.SetHidden(dotsOpen)
 
   local known = {}
   for _, spell in ipairs(ns.Spells.List()) do known[spell.name] = true end
@@ -375,6 +377,7 @@ function UI.AddBlock(name)
   end
   for _, spell in ipairs(plan) do Core.Add(draft.spells, spell) end
   edited()
+  ns.Help.Notify("spell")
   if draft.kind == "onebutton" then
     say("Added. One-button moves on every press, so DoT timing will drift; Sequence holds it better.")
   else
@@ -390,17 +393,20 @@ function UI.AddSpell(spell)
     return
   end
   edited()
+  ns.Help.Notify("spell")
 end
 
 function UI.SetKind(kind)
   draft.kind = kind
   edited()
+  ns.Help.Notify("kind")
 end
 
 function UI.SetName(name)
   draft.name = name
   if nameBox then nameBox:SetText(name) end
   edited()
+  if name ~= "" then ns.Help.Notify("name") end
 end
 
 function UI.Search(text)
@@ -448,6 +454,7 @@ function UI.Save()
   UI.Refresh()
   if ok then
     say("Saved. Press Pick up and drop it on your action bar.", true)
+    ns.Help.Notify("save")
   else
     say(err)
   end
@@ -459,6 +466,7 @@ function UI.PickUp()
   local name = Core.ValidateName(draft.name)
   if not name or not ns.Macros.Database().projects[name] then return say("Save the macro first") end
   PickupMacro(name)
+  ns.Help.Notify("pickup")
 end
 
 function UI.Delete()
@@ -494,8 +502,10 @@ local function buildDotPanel()
   local intro = label(dotPanel, "Choose where clicked spells go, then click them on the left. "
     .. "Type how many seconds each DoT lasts.", 12, -30, "GameFontDisableSmall")
   intro:SetWidth(500)
-  pickButtons.dots = button(dotPanel, "Add DoTs", 12, -62, 120, function() UI.PickFor("dots") end)
-  pickButtons.fillers = button(dotPanel, "Add fillers", 136, -62, 120, function() UI.PickFor("fillers") end)
+  pickButtons.dots = button(dotPanel, "Add DoTs", 12, -62, 120, function() UI.PickFor("dots") end,
+    "addDots")
+  pickButtons.fillers = button(dotPanel, "Add fillers", 136, -62, 120, function() UI.PickFor("fillers") end,
+    "addFillers")
 
   label(dotPanel, "DoTs (top one first)", 12, -96)
   label(dotPanel, "Seconds", 222, -96)
@@ -512,10 +522,11 @@ local function buildDotPanel()
     seconds:SetScript("OnTextChanged", function(self) UI.SetDuration(i, self:GetText()) end)
     seconds:SetScript("OnEnterPressed", seconds.ClearFocus)
     seconds:SetScript("OnEscapePressed", seconds.ClearFocus)
+    ns.Help.Tip(seconds, "seconds")
     dotRows[i] = {
       row = row(holder, 200, 22, 0),
       seconds = seconds,
-      remove = button(dotPanel, "x", 284, y, 22, function() Core.Remove(draft.dots, i); edited() end),
+      remove = button(dotPanel, "x", 284, y, 22, function() Core.Remove(draft.dots, i); edited() end, "remove"),
     }
   end
 
@@ -527,7 +538,7 @@ local function buildDotPanel()
     holder:SetSize(200, 22)
     fillerRows[i] = {
       row = row(holder, 200, 22, 0),
-      remove = button(dotPanel, "x", 222, y, 22, function() Core.Remove(draft.fillers, i); edited() end),
+      remove = button(dotPanel, "x", 222, y, 22, function() Core.Remove(draft.fillers, i); edited() end, "remove"),
     }
   end
 
@@ -543,13 +554,15 @@ local function buildDotPanel()
   blockNameBox:SetScript("OnTextChanged", function(self) blockName = self:GetText() end)
   blockNameBox:SetScript("OnEnterPressed", blockNameBox.ClearFocus)
   blockNameBox:SetScript("OnEscapePressed", blockNameBox.ClearFocus)
-  button(dotPanel, "Save set", 320, -144, 90, function() UI.SaveBlock() end)
-  deleteBlockButton = button(dotPanel, "Delete set", 414, -144, 96, function() UI.DeleteBlock() end)
+  ns.Help.Tip(blockNameBox, "setName")
+  button(dotPanel, "Save set", 320, -144, 90, function() UI.SaveBlock() end, "saveSet")
+  deleteBlockButton = button(dotPanel, "Delete set", 414, -144, 96, function() UI.DeleteBlock() end,
+    "deleteSet")
   local hint = label(dotPanel, "Saved sets appear at the top of your spell list. Click one on the "
     .. "Macro tab to add its casts, or here to change it.", 320, -174, "GameFontDisableSmall")
   hint:SetWidth(190)
 
-  button(dotPanel, "Build sequence", 12, -420, 130, function() UI.BuildDots() end)
+  button(dotPanel, "Build sequence", 12, -420, 130, function() UI.BuildDots() end, "build")
 end
 
 local function build()
@@ -577,8 +590,10 @@ local function build()
   search:SetAutoFocus(false)
   search:SetScript("OnTextChanged", function(self) UI.Search(self:GetText()) end)
   search:SetScript("OnEscapePressed", search.ClearFocus)
+  ns.Help.Tip(search, "search")
   label(left, "Type to search, click to add", 10, -54, "GameFontDisableSmall")
-  spellList = scrollList(left, 8, -72, 192, 376, 24)
+  spellList = scrollList(left, 8, -72, 192, 376, 24, "spellRow")
+  ns.Help.Target("spell", left)
 
   local middle = panel(246, 290, "Macro name")
   UI.panels.macro = middle
@@ -591,13 +606,17 @@ local function build()
     draft.name = self:GetText()
     confirmDelete, confirmReplace = nil, nil
     UI.Refresh()
+    if draft.name ~= "" then ns.Help.Notify("name") end
   end)
   nameBox:SetScript("OnEscapePressed", nameBox.ClearFocus)
   nameBox:SetScript("OnEnterPressed", nameBox.ClearFocus)
+  ns.Help.Tip(nameBox, "macroName")
+  ns.Help.Target("name", nameBox)
   for i, kind in ipairs(KINDS) do
     kindButtons[kind.key] = button(middle, kind.label, 10 + ((i - 1) % 2) * 136, -54 - math.floor((i - 1) / 2) * 24,
-      134, function() UI.SetKind(kind.key) end)
+      134, function() UI.SetKind(kind.key) end, kind.key)
   end
+  ns.Help.Target("kind", kindButtons.simple, kindButtons.onebutton)
   help = label(middle, "", 10, -106, "GameFontDisableSmall")
   help:SetWidth(270)
   for i = 1, Core.MAX_SPELLS do
@@ -605,12 +624,12 @@ local function build()
     local holder = CreateFrame("Frame", nil, middle)
     holder:SetPoint("TOPLEFT", 10, y)
     holder:SetSize(196, 18)
-    local r = row(holder, 196, 18, 0)
+    local r = ns.Help.Tip(row(holder, 196, 18, 0), "chosenRow")
     chosenRows[i] = {
       row = r,
-      up = button(middle, "^", 210, y + 2, 22, function() Core.Move(draft.spells, i, -1); edited() end),
-      down = button(middle, "v", 233, y + 2, 22, function() Core.Move(draft.spells, i, 1); edited() end),
-      remove = button(middle, "x", 256, y + 2, 22, function() Core.Remove(draft.spells, i); edited() end),
+      up = button(middle, "^", 210, y + 2, 22, function() Core.Move(draft.spells, i, -1); edited() end, "up"),
+      down = button(middle, "v", 233, y + 2, 22, function() Core.Move(draft.spells, i, 1); edited() end, "down"),
+      remove = button(middle, "x", 256, y + 2, 22, function() Core.Remove(draft.spells, i); edited() end, "remove"),
     }
   end
   for i, option in ipairs(OPTIONS) do
@@ -622,17 +641,19 @@ local function build()
       draft.opts[option.key] = self:GetChecked() and true or nil
       edited()
     end)
+    ns.Help.Tip(box, option.key)
     checks[option.key] = { box = box, text = label(middle, option.label, 34, y - 5, "GameFontHighlightSmall") }
   end
   local box = CreateFrame("CheckButton", nil, middle, "UICheckButtonTemplate")
   box:SetPoint("TOPLEFT", 8, -430)
   box:SetSize(22, 22)
   box:SetScript("OnClick", function(self) UI.SetRestart(self:GetChecked() and true or false) end)
+  ns.Help.Tip(box, "restart")
   restart = { box = box, text = label(middle, "Start again after combat", 34, -435, "GameFontHighlightSmall") }
 
   local right = panel(542, 228, "Saved macros")
   UI.panels.saved = right
-  savedList = scrollList(right, 8, -30, 190, 200, 22)
+  savedList = scrollList(right, 8, -30, 190, 200, 22, "savedRow")
   label(right, "What the macro will say", 10, -242)
   preview = label(right, "", 10, -262, "GameFontHighlightSmall")
   preview:SetWidth(208)
@@ -641,18 +662,25 @@ local function build()
   count = label(right, "", 10, -434, "GameFontDisableSmall")
 
   buildDotPanel()
-  tabs[false] = button(frame, "Macro", 246, -30, 120, function() UI.ShowDots(false) end)
-  tabs[true] = button(frame, "DoT builder", 370, -30, 120, function() UI.ShowDots(true) end)
+  tabs[false] = button(frame, "Macro", 246, -30, 120, function() UI.ShowDots(false) end, "macroTab")
+  tabs[true] = button(frame, "DoT builder", 370, -30, 120, function() UI.ShowDots(true) end, "dotTab")
+  button(frame, "?", 496, -30, 26, function()
+    UI.ShowDots(false)
+    ns.Help.Start()
+  end, "help")
 
   status = label(frame, "", 14, -528, "GameFontHighlightSmall")
   status:SetWidth(390)
-  deleteButton = button(frame, "Delete", 680, -524, 90, UI.Delete)
+  deleteButton = button(frame, "Delete", 680, -524, 90, UI.Delete, "delete")
   saveButtons = {
-    button(frame, "New", 418, -524, 70, UI.New),
-    button(frame, "Save", 492, -524, 90, UI.Save),
-    button(frame, "Pick up", 586, -524, 90, UI.PickUp),
+    button(frame, "New", 418, -524, 70, UI.New, "new"),
+    button(frame, "Save", 492, -524, 90, UI.Save, "save"),
+    button(frame, "Pick up", 586, -524, 90, UI.PickUp, "pickUp"),
     deleteButton,
   }
+  ns.Help.Target("save", saveButtons[2])
+  ns.Help.Target("pickup", saveButtons[3])
+  ns.Help.Attach(frame)
   frame:Hide()
 end
 
@@ -663,6 +691,7 @@ function UI.Toggle()
   else
     frame:Show()
     UI.Refresh()
+    ns.Help.FirstOpen()
   end
 end
 

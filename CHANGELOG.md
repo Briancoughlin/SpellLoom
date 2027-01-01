@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+- Hover tooltips on every control
+- A tutorial that walks through your first macro, replayed with the ? button
 - "Start again after combat" tick box for Sequence and One-button macros, on by default
 
 ### Fixed
