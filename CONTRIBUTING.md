@@ -1,4 +1,4 @@
-# Contributing to SpellSmith
+# Contributing to SpellLoom
 
 ## Setup
     git clone https://github.com/Briancoughlin/SpellSmith.git
@@ -9,7 +9,7 @@
 The last line runs the checks before every commit.
 
 ## Project structure
-    SpellSmith/      the addon (copy this into Interface\AddOns)
+    SpellLoom/      the addon (copy this into Interface\AddOns)
       Core.lua       macro text, DoT timing and list logic; no game calls
       Spells.lua     reads the spellbook
       Macros.lua     saves macros and runs the one-button

@@ -1,4 +1,4 @@
-# SpellSmith
+# SpellLoom
 
 A World of Warcraft: Forever addon that builds macros by clicking spells,
 including a one-button macro and timed DoT sequences.
@@ -24,15 +24,15 @@ I described what I needed, tried it in game and changed it when it didn't work.
 - **Careful with your macros.** It will not overwrite or delete one it did not make.
 
 ## Install
-1. Download `SpellSmith-<version>.zip` from the
+1. Download `SpellLoom-<version>.zip` from the
    [releases page](https://github.com/Briancoughlin/SpellSmith/releases).
-2. Unzip it and copy the `SpellSmith` folder into `World of Warcraft\_forever_\Interface\AddOns`.
+2. Unzip it and copy the `SpellLoom` folder into `World of Warcraft\_forever_\Interface\AddOns`.
 3. Close WoW completely and reopen it.
 
 Interface version: 16001.
 
 ## Use
-Open with the minimap button (a book), `/spellsmith` or `/smith`.
+Open with the minimap button (a book), `/spellloom` or `/loom`.
 
 1. Type a macro name (up to 16 characters).
 2. Choose a type and click spells.
@@ -68,7 +68,7 @@ list. Click it on the Macro tab to add its casts.
 ## Troubleshooting
 | Problem | Try |
 |---|---|
-| Addon not listed | Restart WoW completely; check the folder is `AddOns\SpellSmith` |
+| Addon not listed | Restart WoW completely; check the folder is `AddOns\SpellLoom` |
 | "did not make" or "changed outside" | Rename your macro, or choose another name |
 | Cannot save | Leave combat; check your character macro slots are not full |
 

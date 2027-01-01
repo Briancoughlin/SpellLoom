@@ -1,4 +1,4 @@
-# SpellSmith: design
+# SpellLoom: design
 
 A WoW Forever addon (interface 16001).
 
@@ -7,7 +7,7 @@ Build macros by clicking spells instead of typing macro text, including a
 one-button macro that walks through a spell order you chose.
 
 ## What it does
-A window (`/spellsmith`) with your spells on the left and the macro being built
+A window (`/spellloom`) with your spells on the left and the macro being built
 on the right. Click a spell to add it, reorder or remove it, pick a type, name
 it, save it, and pick it up to drop on an action bar.
 
@@ -25,7 +25,7 @@ it, save it, and pick it up to drop on an action bar.
   next press casts. It is drawn over the button (the macro itself cannot change
   in combat) and covers the default action bars only.
 - Delete for saved macros, with a second click to confirm. It removes
-  the game macro only if SpellSmith made it and it is unchanged.
+  the game macro only if SpellLoom made it and it is unchanged.
 
 ## DoT builder
 Pick up to 4 DoTs with how long each lasts, and up to 4 fillers. It writes a
@@ -43,7 +43,7 @@ ranks, account-wide macros, replacing MacroMaker.
 ## Constraints
 - Macro text is at most 255 characters, names at most 16. Refuse, never cut.
 - Macros and secure buttons cannot be changed in combat.
-- Never overwrite a macro SpellSmith did not make.
+- Never overwrite a macro SpellLoom did not make.
 
 ## Approaches
 1. **Ordinary macros only.** Simplest, but no true one-button.
@@ -82,4 +82,5 @@ game; Claude Code wrote the code and the tests. This is the short version.
 | Make it safe to share | Publishing meant other people might suggest changes | Changes only by pull request, with tests and a safety scan |
 | Make hidden behaviour visible | Sequences already restarted after combat, but nothing said so | A tick box, on by default |
 | Help a new user | Buttons did not explain themselves | Tooltips, and a tutorial that moves on as you do each step, not pages to read |
+| Check the name | Another addon turned out to be called SpellSmith, with the same commands | Rename to SpellLoom while few people had it, and carry saved macros across |
 | Finish | Play it, release it, show it | Check one-button in combat, then publish 0.2.0 with screenshots |

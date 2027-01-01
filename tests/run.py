@@ -30,11 +30,11 @@ def read(path):
 
 
 def addon_files():
-    toc = os.path.join(ROOT, "SpellSmith", "SpellSmith.toc")
+    toc = os.path.join(ROOT, "SpellLoom", "SpellLoom.toc")
     if not os.path.exists(toc):
         return []
     lines = [line.strip() for line in read(toc).splitlines()]
-    return [os.path.join(ROOT, "SpellSmith", name) for name in lines if name and not name.startswith("#")]
+    return [os.path.join(ROOT, "SpellLoom", name) for name in lines if name and not name.startswith("#")]
 
 
 def main():
@@ -46,7 +46,7 @@ def main():
         if os.path.exists(stubs):
             lua.execute(read(stubs))
         load = lua.eval(
-            "function(source, name) local f = assert(loadstring(source, name)); f('SpellSmith', NS) end"
+            "function(source, name) local f = assert(loadstring(source, name)); f('SpellLoom', NS) end"
         )
         for path in addon_files():
             # The window needs widget fakes, so only its own test loads it.

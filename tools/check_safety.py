@@ -48,6 +48,6 @@ def scan(folder):
 
 
 if __name__ == "__main__":
-    found = scan(os.path.join(ROOT, "SpellSmith"))
+    found = scan(os.path.join(ROOT, "SpellLoom"))
     print("\n".join(found) or "Safety scan: clean")
     sys.exit(1 if found else 0)

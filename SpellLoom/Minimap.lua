@@ -41,7 +41,7 @@ end
 
 local function create()
   if button or not Minimap then return end
-  button = CreateFrame("Button", "SpellSmithMinimapButton", Minimap)
+  button = CreateFrame("Button", "SpellLoomMinimapButton", Minimap)
   button:SetSize(31, 31)
   button:SetFrameStrata("MEDIUM")
   button:SetFrameLevel(8)
@@ -56,7 +56,7 @@ local function create()
   button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:AddLine("SpellSmith")
+    GameTooltip:AddLine("SpellLoom")
     GameTooltip:AddLine("Click to open. Drag to move.", 1, 1, 1)
     GameTooltip:Show()
   end)

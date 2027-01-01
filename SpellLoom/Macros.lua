@@ -7,7 +7,8 @@ ns.Macros = Macros
 Macros.buttons = {}
 
 local ICON = 134400 -- question mark, so #showtooltip picks the icon
-local PREFIX = "SpellSmithSeq"
+local PREFIX = "SpellLoomSeq"
+local OLD_PREFIX = "SpellSmithSeq" -- the addon's name up to 0.2.0
 
 -- Runs inside the game's secure environment on each click. It casts by setting
 -- "spell": macro text set here would not run when reached from a /click macro.
@@ -20,8 +21,8 @@ local ADVANCE = [[
 ]]
 
 local function database()
-  SpellSmithDB = SpellSmithDB or { projects = {}, nextSeq = 1 }
-  return SpellSmithDB
+  SpellLoomDB = SpellLoomDB or { projects = {}, nextSeq = 1 }
+  return SpellLoomDB
 end
 
 local function copy(value)
@@ -72,11 +73,11 @@ function Macros.Save(project)
   local index = GetMacroIndexByName(name) or 0
   if index > 0 then
     if not stored then
-      return nil, "You already have a macro called " .. name .. " that SpellSmith did not make"
+      return nil, "You already have a macro called " .. name .. " that SpellLoom did not make"
     end
     local _, _, current = GetMacroInfo(index)
     if trimmed(current) ~= trimmed(stored.body) then
-      return nil, name .. " was changed outside SpellSmith. Rename or delete that macro first"
+      return nil, name .. " was changed outside SpellLoom. Rename or delete that macro first"
     end
   end
 
@@ -111,7 +112,7 @@ function Macros.Delete(name)
   if InCombatLockdown() then return nil, "Cannot change macros in combat" end
   local db = database()
   local stored = db.projects[name]
-  if not stored then return nil, "That macro is not saved in SpellSmith" end
+  if not stored then return nil, "That macro is not saved in SpellLoom" end
   local index = GetMacroIndexByName(name) or 0
   if index > 0 then
     local _, _, current = GetMacroInfo(index)
@@ -128,6 +129,19 @@ local function eachOneButton(fn)
   end
 end
 
+-- Macros saved under the old name click a button that no longer exists. Only a
+-- macro that is still as we saved it gets rewritten.
+local function upgrade(project)
+  local body = (project.body or ""):gsub(OLD_PREFIX, PREFIX)
+  if body == project.body then return end
+  local index = GetMacroIndexByName(project.name) or 0
+  if index == 0 then return end -- not loaded yet, or gone: try again next time
+  local _, _, current = GetMacroInfo(index)
+  if trimmed(current) == trimmed(project.body) and pcall(EditMacro, index, project.name, ICON, body) then
+    project.body = body
+  end
+end
+
 local restorePending = false
 
 function Macros.Restore()
@@ -136,6 +150,7 @@ function Macros.Restore()
     return
   end
   restorePending = false
+  eachOneButton(upgrade)
   eachOneButton(setUpButton)
   changed()
 end

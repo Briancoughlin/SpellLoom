@@ -1,4 +1,4 @@
--- The SpellSmith window.
+-- The SpellLoom window.
 local _, ns = ...
 local Core = ns.Core
 
@@ -244,7 +244,7 @@ function UI.Refresh()
 
   local stored = ns.Macros.Database().projects[draft.name]
   local seq = stored and stored.seq or ns.Macros.Database().nextSeq
-  local body, err = Core.Build(draft.kind, draft.spells, draft.opts, "SpellSmithSeq" .. seq)
+  local body, err = Core.Build(draft.kind, draft.spells, draft.opts, "SpellLoomSeq" .. seq)
   preview:SetText(body or ("|cffff6060" .. err .. "|r"))
   count:SetText(body and (#body .. " / " .. Core.MAX_BODY .. " characters") or "")
   deleteButton:SetText(confirmDelete and "Confirm?" or "Delete")
@@ -584,7 +584,7 @@ local function buildDotPanel()
 end
 
 local function build()
-  frame = CreateFrame("Frame", "SpellSmithFrame", UIParent, "BasicFrameTemplateWithInset")
+  frame = CreateFrame("Frame", "SpellLoomFrame", UIParent, "BasicFrameTemplateWithInset")
   frame:SetSize(780, 556)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("HIGH")
@@ -597,8 +597,8 @@ local function build()
   frame:SetScript("OnShow", function() UI.Refresh() end)
   frame:RegisterEvent("SPELLS_CHANGED")
   frame:SetScript("OnEvent", function() if frame:IsShown() then UI.Refresh() end end)
-  table.insert(UISpecialFrames, "SpellSmithFrame") -- closes on Escape
-  label(frame, "SpellSmith", 14, -6)
+  table.insert(UISpecialFrames, "SpellLoomFrame") -- closes on Escape
+  label(frame, "SpellLoom", 14, -6)
 
   local left = panel(10, 230, "Your spells")
   UI.panels.spells = left
@@ -711,7 +711,7 @@ function UI.Toggle()
   end
 end
 
-SLASH_SPELLSMITH1 = "/spellsmith"
-SLASH_SPELLSMITH2 = "/smith"
+SLASH_SPELLLOOM1 = "/spellloom"
+SLASH_SPELLLOOM2 = "/loom"
 SlashCmdList = SlashCmdList or {}
-SlashCmdList.SPELLSMITH = function() UI.Toggle() end
+SlashCmdList.SPELLLOOM = function() UI.Toggle() end
