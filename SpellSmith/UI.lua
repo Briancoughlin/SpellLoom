@@ -176,7 +176,7 @@ end
 function UI.Refresh()
   if not frame then return end
   refreshDots()
-  ns.Help.SetHidden(dotsOpen)
+  ns.Help.ShowingDots(dotsOpen)
 
   local known = {}
   for _, spell in ipairs(ns.Spells.List()) do known[spell.name] = true end
@@ -267,12 +267,25 @@ local function addToDots(spell)
   if #list >= limit then return say("At most " .. limit .. " " .. pickFor) end
   list[#list + 1] = { id = spell.id, name = spell.name, icon = spell.icon, castTime = castSeconds(spell) }
   edited()
+  ns.Help.Notify(list == draft.dots and "dot" or "filler")
 end
 
 function UI.ShowDots(show)
   dotsOpen = show
   pickFor = "dots"
   edited()
+  if show then ns.Help.FirstOpen("dots") end
+end
+
+-- The ? button: the tutorial for the tab in view, skipping what the draft already has.
+function UI.Tutorial()
+  if not dotsOpen then return ns.Help.Start() end
+  ns.Help.Start("dots")
+  if #draft.dots > 0 then ns.Help.Notify("dot") end
+  for _, dot in ipairs(draft.dots) do
+    if dot.duration then ns.Help.Notify("seconds") end
+  end
+  if #draft.fillers > 0 then ns.Help.Notify("filler") end
 end
 
 function UI.SetRestart(on)
@@ -286,7 +299,9 @@ function UI.PickFor(which)
 end
 
 function UI.SetDuration(i, text)
-  if draft.dots[i] then draft.dots[i].duration = tonumber(text) end
+  if not draft.dots[i] then return end
+  draft.dots[i].duration = tonumber(text)
+  if (draft.dots[i].duration or 0) > 0 then ns.Help.Notify("seconds") end
 end
 
 function UI.BuildDots()
@@ -298,6 +313,7 @@ function UI.BuildDots()
   draft.kind, draft.spells = "sequence", plan
   dotsOpen = false
   edited()
+  ns.Help.Notify("build")
   say("Built " .. #plan .. " casts. Name it and press Save.", true)
   return true
 end
@@ -529,6 +545,8 @@ local function buildDotPanel()
       remove = button(dotPanel, "x", 284, y, 22, function() Core.Remove(draft.dots, i); edited() end, "remove"),
     }
   end
+  ns.Help.Target("seconds", dotRows[1].seconds)
+  ns.Help.Target("filler", pickButtons.fillers)
 
   label(dotPanel, "Fillers (used in turn)", 12, -232)
   for i = 1, MAX_FILLERS do
@@ -562,7 +580,7 @@ local function buildDotPanel()
     .. "Macro tab to add its casts, or here to change it.", 320, -174, "GameFontDisableSmall")
   hint:SetWidth(190)
 
-  button(dotPanel, "Build sequence", 12, -420, 130, function() UI.BuildDots() end, "build")
+  ns.Help.Target("build", button(dotPanel, "Build sequence", 12, -420, 130, function() UI.BuildDots() end, "build"))
 end
 
 local function build()
@@ -594,6 +612,7 @@ local function build()
   label(left, "Type to search, click to add", 10, -54, "GameFontDisableSmall")
   spellList = scrollList(left, 8, -72, 192, 376, 24, "spellRow")
   ns.Help.Target("spell", left)
+  ns.Help.Target("dot", left)
 
   local middle = panel(246, 290, "Macro name")
   UI.panels.macro = middle
@@ -664,10 +683,7 @@ local function build()
   buildDotPanel()
   tabs[false] = button(frame, "Macro", 246, -30, 120, function() UI.ShowDots(false) end, "macroTab")
   tabs[true] = button(frame, "DoT builder", 370, -30, 120, function() UI.ShowDots(true) end, "dotTab")
-  button(frame, "?", 496, -30, 26, function()
-    UI.ShowDots(false)
-    ns.Help.Start()
-  end, "help")
+  button(frame, "?", 496, -30, 26, UI.Tutorial, "help")
 
   status = label(frame, "", 14, -528, "GameFontHighlightSmall")
   status:SetWidth(390)

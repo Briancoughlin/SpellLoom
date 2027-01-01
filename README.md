@@ -6,7 +6,7 @@ including a one-button macro and timed DoT sequences.
 [![check](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml/badge.svg)](https://github.com/Briancoughlin/SpellSmith/actions/workflows/check.yml)
 
 ## Features
-- **Learn as you go.** A short tutorial on first open (replay it with **?**) and tooltips on every control.
+- **Learn as you go.** Short tutorials for your first macro and the DoT builder (replay with **?**) and tooltips on every control.
 - **Click to build.** Pick spells from a searchable list; no typing macro text.
 - **Four macro types**, saved as ordinary character macros.
 - **DoT builder.** Recast each DoT when its time should be up, with fillers between.

@@ -28,7 +28,7 @@ local TIPS = {
   remove = { "Remove", "Takes this spell off the list." },
   macroTab = { "Macro", "Build and save a macro." },
   dotTab = { "DoT builder", "Work out a sequence that recasts your damage-over-time spells as they run out." },
-  help = { "Tutorial", "Walks you through making a macro." },
+  help = { "Tutorial", "Walks you through the tab you are on." },
   new = { "New", "Clears the window to start another macro." },
   save = { "Save", "Creates the game macro, or updates it. Not possible in combat." },
   pickUp = { "Pick up", "Puts the saved macro on your cursor, ready to drop on an action bar." },
@@ -56,24 +56,43 @@ function Help.Tip(widget, key)
   return widget
 end
 
-local STEPS = {
-  { key = "kind", text = "Pick a type of macro. Priority is a good one to start with. Hover to compare them." },
-  { key = "spell", text = "Click a spell in your list to add it. You can add more at any point." },
+-- Each step names the tab its control is on.
+local SAVE_STEPS = {
   { key = "name", text = "Give your macro a name." },
   { key = "save", text = "Press Save." },
   { key = "pickup", text = "Press Pick up, then click a slot on your action bar." },
 }
-local DONE = "That's it: you made a macro. Hover over any button to learn more."
+local MACRO_STEPS = {
+  { key = "kind", text = "Pick a type of macro. Priority is a good one to start with. Hover to compare them." },
+  { key = "spell", text = "Click a spell in your list to add it. You can add more at any point." },
+}
+local DOT_STEPS = {
+  { key = "dot", dots = true, text = "With Add DoTs lit, click a damage-over-time spell in your list." },
+  { key = "seconds", dots = true, text = "Type how many seconds that DoT lasts. Its spell tooltip says." },
+  { key = "filler", dots = true, text = "Press Add fillers, then click the spell to cast between your DoTs." },
+  { key = "build", dots = true, text = "Press Build sequence to work out the casting order." },
+}
+for _, step in ipairs(SAVE_STEPS) do
+  MACRO_STEPS[#MACRO_STEPS + 1] = step
+  DOT_STEPS[#DOT_STEPS + 1] = step
+end
 
-local running = false
+local TRACKS = {
+  macro = { steps = MACRO_STEPS, seen = "tutorialSeen",
+    done = "That's it: you made a macro. Hover over any button to learn more." },
+  dots = { steps = DOT_STEPS, seen = "dotTutorialSeen",
+    done = "Your DoT macro is ready. To reuse these DoTs, name them on the DoT builder tab and press Save set." },
+}
+
+local running, track = false, TRACKS.macro
 local done = {}
 local targets, callout, glow = {}, nil, nil
-local hidden = false
+local onDots = false
 
 -- The key of the step being asked for, "done" after the last one, or nil when closed.
 function Help.Step()
   if not running then return nil end
-  for _, step in ipairs(STEPS) do
+  for _, step in ipairs(track.steps) do
     if not done[step.key] then return step.key end
   end
   return "done"
@@ -83,18 +102,23 @@ local function draw()
   if not callout then return end
   local current = Help.Step()
   callout:SetShown(current ~= nil)
-  local target = targets[current]
-  glow:SetShown(target ~= nil and not hidden)
-  if not current then return end
+  if not current then
+    glow:Hide()
+    return
+  end
 
-  callout.text:SetText(DONE)
+  local target, elsewhere = targets[current], false
+  callout.text:SetText(track.done)
   callout.title:SetText("Tutorial")
-  for i, step in ipairs(STEPS) do
+  for i, step in ipairs(track.steps) do
     if step.key == current then
-      callout.title:SetText("Step " .. i .. " of " .. #STEPS)
-      callout.text:SetText(hidden and "Go back to the Macro tab to carry on." or step.text)
+      elsewhere = (step.dots or false) ~= onDots
+      callout.title:SetText("Step " .. i .. " of " .. #track.steps)
+      local tab = step.dots and "DoT builder" or "Macro"
+      callout.text:SetText(elsewhere and ("Go to the " .. tab .. " tab to carry on.") or step.text)
     end
   end
+  glow:SetShown(target ~= nil and not elsewhere)
   callout.close:SetText(current == "done" and "Close" or "Skip")
 
   if target then
@@ -104,9 +128,10 @@ local function draw()
   end
 end
 
-function Help.Start()
+function Help.Start(name)
+  track = TRACKS[name or "macro"]
   running, done = true, {}
-  ns.Macros.Database().tutorialSeen = true
+  ns.Macros.Database()[track.seen] = true
   draw()
 end
 
@@ -115,8 +140,11 @@ function Help.Stop()
   draw()
 end
 
-function Help.FirstOpen()
-  if not ns.Macros.Database().tutorialSeen then Help.Start() end
+-- Starts a tutorial the first time, without cutting off one that is part way through.
+function Help.FirstOpen(name)
+  local current = Help.Step()
+  if current and current ~= "done" then return end
+  if not ns.Macros.Database()[TRACKS[name or "macro"].seen] then Help.Start(name) end
 end
 
 -- The window reports what the player just did.
@@ -126,9 +154,9 @@ function Help.Notify(event)
   draw()
 end
 
--- The window says whether the controls the tutorial points at are out of sight.
-function Help.SetHidden(value)
-  hidden = value and true or false
+-- The window says which tab is showing.
+function Help.ShowingDots(value)
+  onDots = value and true or false
   draw()
 end
 
