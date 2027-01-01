@@ -112,3 +112,8 @@ test("dot plan refusals", function()
   fails("Moon", planned({ dot("Moon", 0) }, { filler("F") }))
   fails("16 casts", planned({ dot("Moon", 60) }, { filler("F") }))
 end)
+
+test("a sequence can keep its place after combat", function()
+  local body = NS.Core.Build("sequence", { A, B }, { keepPlace = true })
+  eq(body, "#showtooltip\n/castsequence reset=target Alpha, Beta")
+end)

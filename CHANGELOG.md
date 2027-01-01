@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- Hover tooltips on every control
+- Tutorials for your first macro and for the DoT builder, replayed with the ? button
+- "Start again after combat" tick box for Sequence and One-button macros, on by default
+
 ### Fixed
 - Saving under the name of another saved macro or DoT set now asks first
 

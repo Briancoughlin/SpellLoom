@@ -28,8 +28,14 @@ end
 local A = { id = 1, name = "Alpha", icon = 11 }
 local B = { id = 2, name = "Beta", icon = 22 }
 
+local made = {}
 local function open()
-  CreateFrame = function() return widget() end
+  CreateFrame = function(kind)
+    local w = widget()
+    made[#made + 1] = { kind = kind, w = w }
+    return w
+  end
+  GameTooltip = widget()
   UISpecialFrames = {}
   SetSpellBook({ { itemIndexOffset = 0, numSpellBookItems = 2 } }, {
     { itemType = 1, spellID = 1, name = "Alpha", iconID = 11 },
@@ -270,4 +276,120 @@ test("saving over another DoT set needs a second press", function()
   NS.UI.SetBlockName("Moons")
   NS.UI.LoadBlock("Moons")
   eq(NS.UI.SaveBlock(), true)
+end)
+
+test("restart after combat is on unless turned off, and is saved", function()
+  open()
+  eq(NS.UI.Draft().opts.keepPlace, nil)
+  NS.UI.AddSpell(A)
+  NS.UI.SetKind("onebutton")
+  NS.UI.SetRestart(false)
+  NS.UI.Draft().name = "Keep"
+  eq(NS.UI.Save(), true)
+  NS.UI.New()
+  NS.UI.Load("Keep")
+  eq(NS.UI.Draft().opts.keepPlace, true)
+  NS.UI.SetRestart(true)
+  eq(NS.UI.Draft().opts.keepPlace, nil)
+end)
+
+test("every control explains itself on hover", function()
+  open()
+  NS.UI.AddSpell(A)
+  NS.UI.SetName("Tips")
+  NS.UI.Save()
+  local checked = 0
+  for i, item in ipairs(made) do
+    local s = item.w.scripts
+    if item.kind == "CheckButton" or item.kind == "EditBox" or (item.kind == "Button" and s.OnClick) then
+      checked = checked + 1
+      if not s.OnEnter then error("control " .. i .. " (" .. item.kind .. " " .. item.w.text .. ") has no tooltip") end
+      s.OnEnter(item.w)
+      s.OnLeave(item.w)
+    end
+  end
+  assert(checked > 20, "only " .. checked .. " controls seen")
+end)
+
+test("the tutorial starts the first time only and follows what you do", function()
+  Reset()
+  PickupMacro = function() end
+  NS.Help.Stop()
+  open()
+  NS.Help.FirstOpen()
+  eq(NS.Help.Step(), "kind")
+  NS.UI.SetKind("priority")
+  eq(NS.Help.Step(), "spell")
+  NS.UI.AddSpell(A)
+  eq(NS.Help.Step(), "name")
+  NS.UI.SetName("Burst")
+  eq(NS.Help.Step(), "save")
+  eq(NS.UI.Save(), true)
+  eq(NS.Help.Step(), "pickup")
+  NS.UI.PickUp()
+  eq(NS.Help.Step(), "done")
+  NS.Help.Stop()
+  NS.Help.FirstOpen()
+  eq(NS.Help.Step(), nil)
+  NS.Help.Start()
+  eq(NS.Help.Step(), "kind")
+end)
+
+test("a refused save does not move the tutorial on", function()
+  open()
+  NS.Help.Start()
+  NS.UI.SetKind("priority")
+  NS.UI.AddSpell(A)
+  NS.UI.SetName("Burst")
+  Game.combat = true
+  NS.UI.Save()
+  eq(NS.Help.Step(), "save")
+end)
+
+local function fresh()
+  Reset()
+  PickupMacro = function() end
+  open()
+  NS.Help.Stop()
+end
+
+test("the DoT tab has its own tutorial the first time", function()
+  fresh()
+  NS.UI.ShowDots(true)
+  eq(NS.Help.Step(), "dot")
+  NS.UI.AddSpell(A)
+  eq(NS.Help.Step(), "seconds")
+  NS.UI.SetDuration(1, "9")
+  eq(NS.Help.Step(), "filler")
+  NS.UI.PickFor("fillers")
+  NS.UI.AddSpell(B)
+  eq(NS.Help.Step(), "build")
+  eq(NS.UI.BuildDots(), true)
+  eq(NS.Help.Step(), "name")
+  NS.UI.SetName("Dots")
+  eq(NS.UI.Save(), true)
+  NS.UI.PickUp()
+  eq(NS.Help.Step(), "done")
+  NS.Help.Stop()
+  NS.UI.ShowDots(true)
+  eq(NS.Help.Step(), nil)
+end)
+
+test("the ? button runs the tutorial for the tab you are on", function()
+  fresh()
+  NS.UI.ShowDots(true)
+  NS.UI.AddSpell(A)
+  NS.UI.Tutorial()
+  eq(NS.Help.Step(), "seconds")
+  NS.UI.ShowDots(false)
+  NS.UI.Tutorial()
+  eq(NS.Help.Step(), "kind")
+end)
+
+test("opening the DoT tab does not interrupt the first tutorial", function()
+  fresh()
+  NS.Help.Start()
+  NS.UI.ShowDots(true)
+  eq(NS.Help.Step(), "kind")
+  eq(SpellSmithDB.dotTutorialSeen, nil)
 end)

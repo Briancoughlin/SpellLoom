@@ -49,13 +49,14 @@ function builders.priority(spells)
   return table.concat(lines, "\n")
 end
 
-function builders.sequence(spells)
+function builders.sequence(spells, opts)
   for _, spell in ipairs(spells) do
     if spell.name:find("[,;]") then
       return nil, spell.name .. ": a comma or semicolon cannot go in a sequence"
     end
   end
-  return "#showtooltip\n/castsequence reset=combat/target " .. table.concat(Core.Steps(spells), ", ")
+  local reset = opts.keepPlace and "target" or "combat/target"
+  return "#showtooltip\n/castsequence reset=" .. reset .. " " .. table.concat(Core.Steps(spells), ", ")
 end
 
 function builders.onebutton(spells, _, buttonName)

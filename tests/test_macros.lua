@@ -147,3 +147,13 @@ test("delete does nothing in combat or for an unknown name", function()
   fails("not saved", NS.Macros.Delete("Nope"))
   eq(#Game.macros, 1)
 end)
+
+test("a one-button can keep its place after combat", function()
+  local p = project("onebutton", { A, B })
+  p.opts.keepPlace = true
+  Save(p)
+  local name = "SpellSmithSeq" .. SpellSmithDB.projects.Burst.seq
+  Click(name)
+  Fire("PLAYER_REGEN_ENABLED")
+  eq(Click(name), "Beta")
+end)

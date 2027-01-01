@@ -8,4 +8,5 @@ Spells.lua
 Macros.lua
 Icons.lua
 Minimap.lua
+Help.lua
 UI.lua
