@@ -5,7 +5,7 @@ including a one-button macro and timed DoT sequences.
 
 [![check](https://github.com/Briancoughlin/SpellLoom/actions/workflows/check.yml/badge.svg)](https://github.com/Briancoughlin/SpellLoom/actions/workflows/check.yml)
 
-![The Macro tab with a one-button rotation, and the first-run tutorial below](docs/images/macro-tab.webp)
+![The Macro tab with a one-button druid rotation](docs/images/macro-tab.webp)
 
 ## Why I built this
 I can't code, but I understand code and I understand needs. Writing macros by
@@ -47,7 +47,7 @@ Open with the minimap button (a book), `/spellloom` or `/loom`.
 | One-button | Casts the next spell on every press |
 
 ### DoT builder
-![The DoT builder tab with its tutorial highlighting the spell list](docs/images/dot-builder.webp)
+![The same rotation as a cast sequence, showing the macro it will write](docs/images/sequence.png)
 
 1. Open the **DoT builder** tab.
 2. Add DoTs with how many seconds each lasts, then add fillers.
