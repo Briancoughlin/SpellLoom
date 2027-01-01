@@ -12,7 +12,7 @@ looks or how the real game behaves.
 
 ## In game, before a release
 - [ ] No Lua errors at login
-- [ ] Minimap button and `/smith` open the window; nothing overlaps on either tab
+- [ ] Minimap button and `/loom` open the window; nothing overlaps on either tab
 - [ ] Save, pick up and cast one macro of each type
 - [ ] One-button advances in and out of combat, and its icon follows
 - [ ] A hand-made macro with a clashing name is left alone

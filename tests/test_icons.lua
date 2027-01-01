@@ -3,7 +3,7 @@ local B = { id = 2, name = "Beta", icon = 22 }
 
 local function save(kind, spells)
   assert(NS.Macros.Save({ name = "Burst", kind = kind, spells = spells, opts = {} }))
-  return "SpellSmithSeq" .. tostring(SpellSmithDB.projects.Burst.seq)
+  return "SpellLoomSeq" .. tostring(SpellLoomDB.projects.Burst.seq)
 end
 
 test("shows the spell the next press will cast", function()

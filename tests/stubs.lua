@@ -113,7 +113,7 @@ UIParent = {}
 
 function Reset()
   C_SpellBook = nil
-  SpellSmithDB = nil
+  SpellLoomDB = nil
   Game.combat, Game.createFails = false, nil
   Game.macros, Game.calls, Game.actions = {}, {}, {}
   ActionButton1 = nil

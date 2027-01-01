@@ -32,7 +32,7 @@ local TIPS = {
   new = { "New", "Clears the window to start another macro." },
   save = { "Save", "Creates the game macro, or updates it. Not possible in combat." },
   pickUp = { "Pick up", "Puts the saved macro on your cursor, ready to drop on an action bar." },
-  delete = { "Delete", "Removes the macro from SpellSmith and the game. "
+  delete = { "Delete", "Removes the macro from SpellLoom and the game. "
     .. "One you edited by hand stays in the game. Press twice to confirm." },
   addDots = { "Add DoTs", "Spells you click on the left now go in the DoT list." },
   addFillers = { "Add fillers", "Spells you click on the left now go in the filler list." },

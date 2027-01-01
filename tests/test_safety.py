@@ -22,7 +22,7 @@ TOC = "## Interface: 16001\nA.lua\n"
 
 class SafetyScan(unittest.TestCase):
     def test_the_addon_is_clean(self):
-        self.assertEqual(check_safety.scan(os.path.join(ROOT, "SpellSmith")), [])
+        self.assertEqual(check_safety.scan(os.path.join(ROOT, "SpellLoom")), [])
 
     def test_catches_risky_calls(self):
         for call in ["loadstring(x)()", "RunScript(x)", "SendChatMessage('hi')", "C_ChatInfo.SendAddonMessage('a','b')",

@@ -1,9 +1,18 @@
 # Changelog
 
-All notable changes to SpellSmith are documented here.
+All notable changes to SpellLoom are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
+
+## [0.3.0] - 2027-01-01
+
+### Changed
+- Renamed from SpellSmith to SpellLoom, as another addon already uses that name.
+  The commands are now `/spellloom` and `/loom`, and the folder is `AddOns\SpellLoom`.
+  Saved macros are pointed at the new name when you log in. To keep your saved list
+  and DoT sets, copy `SavedVariables\SpellSmith.lua` in your character's folder to
+  `SpellLoom.lua` and change `SpellSmithDB` inside it to `SpellLoomDB`
 
 ### Fixed
 - The X on the tutorial box now ends the tutorial

@@ -1,8 +1,8 @@
 ## Interface: 16001
-## Title: SpellSmith
+## Title: SpellLoom
 ## Notes: Build macros, including a one-button sequence, by clicking spells.
-## Version: 0.2.0
-## SavedVariablesPerCharacter: SpellSmithDB
+## Version: 0.3.0
+## SavedVariablesPerCharacter: SpellLoomDB
 Core.lua
 Spells.lua
 Macros.lua
