@@ -147,10 +147,11 @@ events:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_LOGIN" or restorePending then
     Macros.Restore()
   else
-    -- Combat just ended: start every sequence again from the top.
+    -- Combat just ended: start sequences again from the top, unless told not to.
     eachOneButton(function(project)
       local button = Macros.buttons[project.seq]
-      if button then button:SetAttribute("step", 1) end
+      local keep = project.opts and project.opts.keepPlace
+      if button and not keep then button:SetAttribute("step", 1) end
     end)
     changed()
   end

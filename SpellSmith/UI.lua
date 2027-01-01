@@ -37,6 +37,7 @@ local confirmReplace, confirmReplaceSet
 UI.panels = {}
 local frame, nameBox, help, preview, count, status, deleteButton
 local spellList, savedList, chosenRows, kindButtons, checks = nil, nil, {}, {}, {}
+local restart
 
 function UI.Draft() return draft end
 
@@ -234,6 +235,11 @@ function UI.Refresh()
     check.box:SetChecked(draft.opts[option.key] and true or false)
   end
 
+  local steps = draft.kind == "sequence" or draft.kind == "onebutton"
+  restart.box:SetShown(steps)
+  restart.text:SetShown(steps)
+  restart.box:SetChecked(not draft.opts.keepPlace)
+
   local stored = ns.Macros.Database().projects[draft.name]
   local seq = stored and stored.seq or ns.Macros.Database().nextSeq
   local body, err = Core.Build(draft.kind, draft.spells, draft.opts, "SpellSmithSeq" .. seq)
@@ -264,6 +270,11 @@ end
 function UI.ShowDots(show)
   dotsOpen = show
   pickFor = "dots"
+  edited()
+end
+
+function UI.SetRestart(on)
+  draft.opts.keepPlace = not on or nil
   edited()
 end
 
@@ -590,7 +601,7 @@ local function build()
   help = label(middle, "", 10, -106, "GameFontDisableSmall")
   help:SetWidth(270)
   for i = 1, Core.MAX_SPELLS do
-    local y = -138 - (i - 1) * 19
+    local y = -138 - (i - 1) * 18
     local holder = CreateFrame("Frame", nil, middle)
     holder:SetPoint("TOPLEFT", 10, y)
     holder:SetSize(196, 18)
@@ -613,6 +624,11 @@ local function build()
     end)
     checks[option.key] = { box = box, text = label(middle, option.label, 34, y - 5, "GameFontHighlightSmall") }
   end
+  local box = CreateFrame("CheckButton", nil, middle, "UICheckButtonTemplate")
+  box:SetPoint("TOPLEFT", 8, -430)
+  box:SetSize(22, 22)
+  box:SetScript("OnClick", function(self) UI.SetRestart(self:GetChecked() and true or false) end)
+  restart = { box = box, text = label(middle, "Start again after combat", 34, -435, "GameFontHighlightSmall") }
 
   local right = panel(542, 228, "Saved macros")
   UI.panels.saved = right

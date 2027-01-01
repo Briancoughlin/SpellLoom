@@ -55,7 +55,7 @@ ranks, account-wide macros, replacing MacroMaker.
 - Passive and unlearned spells are hidden; each spell is listed once and casts
   its highest rank.
 - At most 16 spells per macro.
-- Sequences restart after combat (`/castsequence` also on target change).
+- Sequences restart after combat unless "Start again after combat" is unticked (`/castsequence` also on target change).
 - Macros are saved per character.
 
 ## Tested in game (31 Dec 2026)
